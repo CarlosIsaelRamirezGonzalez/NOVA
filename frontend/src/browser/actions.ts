@@ -128,11 +128,13 @@ function webUrl(url: string | null | undefined): string {
  */
 async function waitForLoad(tabId: number): Promise<void> {
   await new Promise<void>((resolve) => {
+    // Deja de esperar, haya cargado o no.
     const finish = () => {
       clearTimeout(timer)
       chrome.tabs.onUpdated.removeListener(listener)
       resolve()
     }
+    // Avisa cuando esa pestaña termina de cargar.
     const listener = (id: number, change: { status?: string }) => {
       if (id === tabId && change.status === 'complete') finish()
     }

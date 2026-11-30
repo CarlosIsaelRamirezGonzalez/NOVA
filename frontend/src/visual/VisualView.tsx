@@ -1,6 +1,6 @@
 /** Vista de la memoria visual: lo que Nova ha notado de cómo te ves, para revisarlo y borrarlo. */
 
-import { useEffect } from 'react'
+import { useEscapeToClose } from '../app/useEscapeToClose'
 import type { VisualObservation, VisualProfile } from '../connection/protocol'
 
 /** Nombre de cada campo en la interfaz. */
@@ -77,17 +77,9 @@ type Props = {
  */
 export function VisualView({ profile, onForget, onForgetFace, onClose }: Props) {
   // Esc cierra esta vista, en lugar de interrumpir a Nova.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopImmediatePropagation()
-        onClose()
-      }
-    }
-    addEventListener('keydown', onKeyDown, true)
-    return () => removeEventListener('keydown', onKeyDown, true)
-  }, [onClose])
+  useEscapeToClose(onClose)
 
+  // Traduce un valor fijo del servidor a como se lee en español.
   const label = (value: string) => VALUE_LABELS[value] ?? value
   const observations = profile?.observations ?? []
   const trends = profile?.trends ?? []

@@ -1,6 +1,7 @@
 /** Vista de gastos: lo que Nova lleva gastado en Claude y los créditos de voz. */
 
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
+import { useEscapeToClose } from '../app/useEscapeToClose'
 import type { Usage, UsageDay, UsagePurpose } from '../connection/protocol'
 
 /** Serie de la gráfica: cada una conserva su color aunque otra esté en cero. */
@@ -162,6 +163,81 @@ function DailyChart({ days }: { days: UsageDay[] }) {
   )
 }
 
+/**
+ * Muestra los créditos de voz, tal como los reporta ElevenLabs.
+ *
+ * @param props - Los créditos, o `null` si no se pudieron consultar.
+ * @returns La tarjeta con la barra de avance.
+ */
+function VoiceCredits({ voice }: { voice: Usage['voice'] }) {
+  const voiceShare = voice && voice.limit > 0 ? Math.min(1, voice.used / voice.limit) : 0
+  return (
+    <div className="rounded-lg border border-line p-4">
+      <h2 className="font-pixel text-lg">Créditos de voz</h2>
+      {voice ? (
+        <>
+          <p className="mt-1 text-sm text-muted">
+            <strong className="text-cream tabular-nums">{voice.used.toLocaleString('es-MX')}</strong> de{' '}
+            {voice.limit.toLocaleString('es-MX')} usados · Plan {voice.tier}
+            {voice.resets_at &&
+              ` · Se renuevan el ${new Date(voice.resets_at * 1000).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Créditos de voz usados"
+            aria-valuenow={Math.round(voiceShare * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-panel"
+          >
+            <div className="h-full rounded-full bg-glow" style={{ width: `${voiceShare * 100}%` }} />
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-muted">No pude consultar los créditos en ElevenLabs.</p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Desglose del mes por servicio: da en texto todo lo que muestra la gráfica.
+ *
+ * @param props - El gasto de cada servicio.
+ * @returns La tabla.
+ */
+function ServiceTable({ services }: { services: Usage['services'] }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-line p-4">
+      <h2 className="mb-3 font-pixel text-lg">Este mes por servicio</h2>
+      <table className="w-full text-sm">
+        <thead className="text-left text-muted">
+          <tr>
+            <th scope="col" className="py-1 pr-4 font-normal">Servicio</th>
+            <th scope="col" className="py-1 pr-4 text-right font-normal">Llamadas</th>
+            <th scope="col" className="py-1 pr-4 text-right font-normal">Tokens</th>
+            <th scope="col" className="py-1 pr-4 text-right font-normal">Búsquedas</th>
+            <th scope="col" className="py-1 pr-4 text-right font-normal">Créditos</th>
+            <th scope="col" className="py-1 text-right font-normal">Costo</th>
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {services.map((service) => (
+            <tr key={service.purpose} className="border-t border-line">
+              <th scope="row" className="py-2 pr-4 text-left font-normal">{PURPOSE_LABELS[service.purpose]}</th>
+              <td className="py-2 pr-4 text-right">{service.calls.toLocaleString('es-MX')}</td>
+              <td className="py-2 pr-4 text-right">{(service.input_tokens + service.output_tokens).toLocaleString('es-MX')}</td>
+              <td className="py-2 pr-4 text-right">{service.searches.toLocaleString('es-MX')}</td>
+              <td className="py-2 pr-4 text-right">{service.credits.toLocaleString('es-MX')}</td>
+              <td className="py-2 text-right">{service.purpose === 'voice' ? 'En el plan' : money(service.cost_usd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 /** Propiedades de {@link UsageView}. */
 type Props = {
   usage: Usage | null
@@ -176,19 +252,9 @@ type Props = {
  */
 export function UsageView({ usage, onClose }: Props) {
   // Esc cierra esta vista, en lugar de interrumpir a Nova.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopImmediatePropagation()
-        onClose()
-      }
-    }
-    addEventListener('keydown', onKeyDown, true)
-    return () => removeEventListener('keydown', onKeyDown, true)
-  }, [onClose])
+  useEscapeToClose(onClose)
 
   const voice = usage?.voice ?? null
-  const voiceShare = voice && voice.limit > 0 ? Math.min(1, voice.used / voice.limit) : 0
   const hasSpending = Boolean(usage?.days.some((day) => dayTotal(day) > 0))
 
   return (
@@ -226,31 +292,7 @@ export function UsageView({ usage, onClose }: Props) {
             </div>
 
             {/* Créditos de voz, tal como los reporta ElevenLabs */}
-            <div className="rounded-lg border border-line p-4">
-              <h2 className="font-pixel text-lg">Créditos de voz</h2>
-              {voice ? (
-                <>
-                  <p className="mt-1 text-sm text-muted">
-                    <strong className="text-cream tabular-nums">{voice.used.toLocaleString('es-MX')}</strong> de{' '}
-                    {voice.limit.toLocaleString('es-MX')} usados · Plan {voice.tier}
-                    {voice.resets_at &&
-                      ` · Se renuevan el ${new Date(voice.resets_at * 1000).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`}
-                  </p>
-                  <div
-                    role="progressbar"
-                    aria-label="Créditos de voz usados"
-                    aria-valuenow={Math.round(voiceShare * 100)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="mt-3 h-2 overflow-hidden rounded-full bg-panel"
-                  >
-                    <div className="h-full rounded-full bg-glow" style={{ width: `${voiceShare * 100}%` }} />
-                  </div>
-                </>
-              ) : (
-                <p className="mt-1 text-sm text-muted">No pude consultar los créditos en ElevenLabs.</p>
-              )}
-            </div>
+            <VoiceCredits voice={voice} />
 
             {/* Gasto diario */}
             <div className="rounded-lg border border-line p-4">
@@ -263,33 +305,7 @@ export function UsageView({ usage, onClose }: Props) {
             </div>
 
             {/* Desglose: da en texto todo lo que muestra la gráfica */}
-            <div className="overflow-x-auto rounded-lg border border-line p-4">
-              <h2 className="mb-3 font-pixel text-lg">Este mes por servicio</h2>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted">
-                  <tr>
-                    <th scope="col" className="py-1 pr-4 font-normal">Servicio</th>
-                    <th scope="col" className="py-1 pr-4 text-right font-normal">Llamadas</th>
-                    <th scope="col" className="py-1 pr-4 text-right font-normal">Tokens</th>
-                    <th scope="col" className="py-1 pr-4 text-right font-normal">Búsquedas</th>
-                    <th scope="col" className="py-1 pr-4 text-right font-normal">Créditos</th>
-                    <th scope="col" className="py-1 text-right font-normal">Costo</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {usage.services.map((service) => (
-                    <tr key={service.purpose} className="border-t border-line">
-                      <th scope="row" className="py-2 pr-4 text-left font-normal">{PURPOSE_LABELS[service.purpose]}</th>
-                      <td className="py-2 pr-4 text-right">{service.calls.toLocaleString('es-MX')}</td>
-                      <td className="py-2 pr-4 text-right">{(service.input_tokens + service.output_tokens).toLocaleString('es-MX')}</td>
-                      <td className="py-2 pr-4 text-right">{service.searches.toLocaleString('es-MX')}</td>
-                      <td className="py-2 pr-4 text-right">{service.credits.toLocaleString('es-MX')}</td>
-                      <td className="py-2 text-right">{service.purpose === 'voice' ? 'En el plan' : money(service.cost_usd)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ServiceTable services={usage.services} />
 
             <p className="text-xs text-muted">
               Para el cobro exacto, revisa{' '}

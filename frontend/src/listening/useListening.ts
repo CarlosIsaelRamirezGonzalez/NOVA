@@ -80,6 +80,7 @@ export function useListening({ send, unlockAudio, phase, cameraOn, connected }: 
 
   // Si se cambia en otra ventana, esta se entera: comparten el mismo micrófono.
   useEffect(() => {
+    // Copia el estado del micrófono que guardó otra ventana.
     const onStorage = (event: StorageEvent) => {
       if (event.key !== LISTEN_STORAGE_KEY) return
       const enabled = event.newValue === 'on'
@@ -92,6 +93,7 @@ export function useListening({ send, unlockAudio, phase, cameraOn, connected }: 
 
   // El micrófono se cierra mientras Nova responde, para que no se oiga a sí misma.
   useEffect(() => {
+    // Abre o cierra el paso del audio en el servidor.
     const gate = () => send({ type: 'mic_gate', open: phase === 'idle', camera_on: cameraOn })
     if (phase !== 'idle') {
       gate()

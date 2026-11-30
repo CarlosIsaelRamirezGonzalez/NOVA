@@ -14,6 +14,8 @@ export type ElementCheck = { found: boolean; label: string; costsMoney: boolean;
 /**
  * Lee la página y numera sus elementos con los que se puede interactuar.
  *
+ * frontera: Chrome copia esta función como texto a la pestaña; no puede partirse en funciones de fuera.
+ *
  * @param maxChars - Cuánto texto visible devolver como máximo.
  * @param maxElements - Cuántos elementos numerar como máximo.
  * @returns El título, la dirección, el texto visible y la lista de elementos.
@@ -25,12 +27,14 @@ export function snapshotPage(maxChars: number, maxElements: number): PageSnapsho
     '[role=option]', '[role=switch]', '[contenteditable=""]', '[contenteditable=true]',
   ].join(',')
 
+  // Si el elemento se ve en la página: tiene tamaño y no está oculto.
   const isVisible = (element: Element) => {
     const box = element.getBoundingClientRect()
     const style = getComputedStyle(element)
     return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'
   }
 
+  // Describe un elemento en una línea: su papel, su texto y su valor.
   const describe = (element: Element) => {
     const html = element as HTMLInputElement
     const role = element.getAttribute('role') ?? element.tagName.toLowerCase()
@@ -186,6 +190,8 @@ export function leaveNote(text: string, ref: number | null, iconUrl: string): bo
 
 /**
  * Escribe en un campo como lo haría una persona, para que la página se entere del cambio.
+ *
+ * frontera: Chrome copia esta función como texto a la pestaña; no puede partirse en funciones de fuera.
  *
  * @param ref - Número que le dio la última lectura.
  * @param text - Lo que se escribe; reemplaza lo que hubiera.

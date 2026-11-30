@@ -48,6 +48,7 @@ export class NovaConnection {
     const ws = new WebSocket(socketUrl())
     ws.binaryType = 'arraybuffer'
     this.socket = ws
+    // Responde por este mismo WebSocket, aunque luego se abra otro.
     const reply: Reply = (message) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
     }

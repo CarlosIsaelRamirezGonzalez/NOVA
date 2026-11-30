@@ -24,6 +24,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   // Pregunta una sola vez al abrir: la cookie no se puede leer desde la página, a propósito.
   useEffect(() => {
+    // Pregunta al servidor si hace falta la contraseña y si ya hay sesión.
     const check = async () => {
       try {
         const response = await fetch(apiUrl('/api/session'), { credentials: CREDENTIALS, headers: sessionHeaders() })
@@ -39,6 +40,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     void check()
   }, [])
 
+  // Manda la contraseña y, si es correcta, deja pasar a la app.
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSending(true)

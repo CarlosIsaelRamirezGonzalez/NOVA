@@ -82,6 +82,7 @@ export class VoicePlayer {
 
     // Cuenta la frase hasta que termine de sonar o falle.
     this.pending += 1
+    // Descuenta la frase y avisa si ya no queda ninguna.
     const settle = () => {
       this.pending = Math.max(0, this.pending - 1)
       if (this.pending === 0) this.handlers.onDrained()

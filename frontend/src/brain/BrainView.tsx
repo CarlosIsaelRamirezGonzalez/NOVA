@@ -1,21 +1,15 @@
 /** Vista del cerebro de Nova: sus recuerdos como neuronas en 3D que se encienden al recordarlos. */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useEscapeToClose } from '../app/useEscapeToClose'
 import type { Brain, BrainMemory, Recall } from '../connection/protocol'
-import { BrainScene, dominantEmotion, EMOTION_COLORS } from './brainScene'
+import { useBrainScene } from './useBrainScene'
+import { MemoryList } from './MemoryList'
 import { describeBlend, type EmotionBlend } from '../character/emotions'
 
 /** Cuánto puede moverse el cursor en un clic; si se mueve más, fue un arrastre para girar. */
 const CLICK_TOLERANCE_PX = 5
 
-const KIND_LABELS: Record<BrainMemory['kind'], string> = {
-  fact: 'Hecho',
-  preference: 'Gusto',
-  person: 'Persona',
-  event: 'Suceso',
-  plan: 'Plan',
-  moment: 'Momento',
-}
 
 /** Propiedades de {@link BrainView}. */
 type Props = {
@@ -33,11 +27,7 @@ type Props = {
  * @returns La vista del cerebro.
  */
 export function BrainView({ brain, recall, mood, onForget, onClose }: Props) {
-  const stage = useRef<HTMLDivElement>(null)
-  const labels = useRef<HTMLCanvasElement>(null)
-  const scene = useRef<BrainScene | null>(null)
   const pressedAt = useRef<{ x: number; y: number } | null>(null)
-  const [webglFailed, setWebglFailed] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [hovered, setHovered] = useState<BrainMemory | null>(null)
   const [confirming, setConfirming] = useState<number | null>(null)
@@ -48,43 +38,9 @@ export function BrainView({ brain, recall, mood, onForget, onClose }: Props) {
   )
 
   // Esc cierra esta vista, en lugar de interrumpir a Nova.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopImmediatePropagation()
-        onClose()
-      }
-    }
-    addEventListener('keydown', onKeyDown, true)
-    return () => removeEventListener('keydown', onKeyDown, true)
-  }, [onClose])
+  useEscapeToClose(onClose)
 
-  // Crea la escena 3D al abrir la vista y la libera al cerrarla.
-  useEffect(() => {
-    if (!stage.current || !labels.current) return
-    try {
-      scene.current = new BrainScene(stage.current, labels.current)
-    } catch {
-      // Sin WebGL (aceleración gráfica apagada, por ejemplo) la lista sigue funcionando.
-      setWebglFailed(true)
-      return
-    }
-    return () => {
-      scene.current?.dispose()
-      scene.current = null
-    }
-  }, [])
-
-  // Le pasa a la escena los datos conforme cambian.
-  useEffect(() => {
-    if (brain) scene.current?.setBrain(brain)
-  }, [brain])
-  useEffect(() => {
-    scene.current?.setRecall(recall)
-  }, [recall])
-  useEffect(() => {
-    scene.current?.setSelected(selected)
-  }, [selected])
+  const { stage, labels, scene, webglFailed } = useBrainScene({ brain, recall, selected })
 
   const feeling = describeBlend(mood)
 
@@ -153,77 +109,22 @@ export function BrainView({ brain, recall, mood, onForget, onClose }: Props) {
       </div>
 
       {/* Lista de recuerdos, del más reciente al más antiguo */}
-      <aside className="flex max-h-[55dvh] w-full flex-col border-t border-line md:max-h-none md:w-96 md:border-t-0 md:border-l">
-        <div className="flex items-center justify-between gap-3 p-4">
-          <h2 className="font-pixel text-lg">Recuerdos</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-line px-3 py-1 font-pixel text-sm outline-none hover:bg-panel focus-visible:border-glow"
-          >
-            Cerrar
-          </button>
-        </div>
-
-        <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-4">
-          {memories.map((memory) => {
-            const lit = Boolean(recall?.ids.includes(memory.id))
-            return (
-              <li
-                key={memory.id}
-                className={`rounded-lg border p-3 ${
-                  memory.id === selected ? 'border-cream' : lit ? 'border-glow' : 'border-line'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected(memory.id)
-                    setConfirming(null)
-                  }}
-                  className="block w-full text-left text-sm outline-none focus-visible:underline"
-                >
-                  {memory.content}
-                </button>
-
-                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ background: EMOTION_COLORS[dominantEmotion(memory)] }}
-                      aria-hidden
-                    />
-                    {KIND_LABELS[memory.kind]}
-                    {memory.emotions.components.length > 0 && ` · ${describeBlend(memory.emotions.components)}`}
-                  </span>
-
-                  {/* Borrar pide confirmación porque no se puede deshacer */}
-                  {confirming === memory.id ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onForget(memory.id)
-                        setConfirming(null)
-                      }}
-                      className="shrink-0 rounded-full bg-alert px-2 py-0.5 font-semibold text-night outline-none focus-visible:ring-2 focus-visible:ring-cream"
-                    >
-                      ¿Borrar para siempre?
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirming(memory.id)}
-                      className="shrink-0 rounded-full border border-line px-2 py-0.5 outline-none hover:bg-panel focus-visible:border-glow"
-                    >
-                      Olvidar
-                    </button>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      </aside>
+      <MemoryList
+        memories={memories}
+        recall={recall}
+        selected={selected}
+        confirming={confirming}
+        onSelect={(memoryId) => {
+          setSelected(memoryId)
+          setConfirming(null)
+        }}
+        onConfirm={setConfirming}
+        onForget={(memoryId) => {
+          onForget(memoryId)
+          setConfirming(null)
+        }}
+        onClose={onClose}
+      />
     </section>
   )
 }

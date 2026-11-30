@@ -105,6 +105,7 @@ export class PixelBuffer {
     const underAlpha = (under >>> 24) / 255
     const outAlpha = alpha + underAlpha * (1 - alpha)
     if (outAlpha <= 0) return
+    // Mezcla un canal de color con el que ya tiene el pixel, según la opacidad.
     const channel = (value: number, shift: number) =>
       Math.round(
         (value * alpha + ((under >>> shift) & 255) * underAlpha * (1 - alpha)) / outAlpha,
