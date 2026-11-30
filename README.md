@@ -31,6 +31,10 @@ Compañera de IA personal con voz, emociones, memoria, cámara y búsqueda en in
 8. Para que te mande reportes por correo: en tu cuenta de Google activa la verificación en dos pasos y crea una contraseña de aplicación en https://myaccount.google.com/apppasswords. Agrega a `.env` `GMAIL_ADDRESS` y `GMAIL_APP_PASSWORD` (y `NOVA_EMAIL_TO` si quieres recibirlos en otra dirección). Para los diagramas: `npm --prefix tools/mermaid install`. Luego pídele, por ejemplo: "Nova, mándame por correo una investigación de los mejores teclados mecánicos, con un diagrama comparativo". Lo escribe Claude Sonnet 5.5 en segundo plano, investiga en internet si hace falta, y te avisa en el chat cuando sale. Solo te escribe a ti.
 9. Para que esté al tanto de tu entorno: `.venv/bin/python scripts/download_sound_model.py` (6 MB). Con el micrófono encendido, Nova mira por su cuenta cuando oye otra voz, cuando oye un ruido raro (golpes, vidrios, gritos, alarmas, ladridos, la puerta) y cada 20 minutos. También decide mirar cuando la plática lo pide, por ejemplo si dices que no te sientes bien con cómo te ves. Solo te habla si algo importa; si no, lo usa como contexto. Siempre hace su animación de foto al mirar, y esas fotos no se guardan ni aparecen en el chat. Ajusta con `NOVA_GLANCE_MINUTES` (0 apaga los vistazos de rutina) o apágalo todo con `NOVA_AMBIENT_CAMERA=false`.
 
+## Pruebas
+`pip install -r requirements-dev.txt` y luego `.venv/bin/python -m pytest`. Prueban el servidor con
+Claude y ElevenLabs simulados: no gastan API ni tocan tu memoria.
+
 ## Presentación
 `docs/Nova.pptx` es la documentación técnica del proyecto: cronograma evolutivo por fases, vistas de
 arquitectura, requisitos, calidad y documentación al fallo, ordenada con normas ISO como guía. Con la app de
