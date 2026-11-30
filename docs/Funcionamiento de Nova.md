@@ -10,7 +10,7 @@ Nova tiene tres piezas que corren en la Mac y cuatro servicios externos:
 
 | Pieza | Dónde vive | Qué hace |
 |---|---|---|
-| Servidor | `server.py` y `services/` (Python) | Escucha el micrófono, arma cada turno, habla con las APIs y guarda la memoria |
+| Servidor | `nova/server/` y `services/` (Python); `server.py` lo arranca | Escucha el micrófono, arma cada turno, habla con las APIs y guarda la memoria |
 | Interfaz | `frontend/` (React) | Dibuja a Nova, reproduce su voz, maneja la cámara y muestra el cerebro y los gastos |
 | Ventana de escritorio | `desktop/` (Electron) | Hace flotar la interfaz sobre el escritorio y la conecta con macOS |
 
@@ -47,7 +47,7 @@ todo pasa por el servidor, en `127.0.0.1:8787`.
 
 | Herramienta | Dónde | Cómo se usa |
 |---|---|---|
-| aiohttp | `server.py` | Servidor web y WebSocket en `127.0.0.1:8787`. Solo acepta conexiones de su propio origen o de Vite (`localhost:5173`), para que otra página abierta no pueda usar las claves. También sirve la interfaz ya compilada a Electron |
+| aiohttp | `nova/server/mac_app.py` | Servidor web y WebSocket en `127.0.0.1:8787`. Solo acepta conexiones de su propio origen o de Vite (`localhost:5173`), para que otra página abierta no pueda usar las claves. También sirve la interfaz ya compilada a Electron |
 | Pydantic | `services/schemas.py` | Cada mensaje que entra o sale, cada petición a una API y cada fila de la base es un modelo validado. Nada viaja como diccionario suelto |
 | pydantic-settings | `config.py` | Lee y valida el `.env`. Si falta una clave, falla al arrancar sin imprimirla |
 | SDK de Anthropic | `services/agents/llms_service.py` | Cliente de Claude con respuesta en streaming |
@@ -140,6 +140,30 @@ viaja como mensajes binarios con el MP3 de cada frase.
 Las peticiones que no son conversación, como pedir el cerebro, se atienden aunque haya un turno en
 curso. Un segundo mensaje mientras Nova responde se rechaza con "Sigo respondiendo el turno anterior".
 Si la interfaz se cierra a media respuesta, el turno se cancela para no seguir gastando en las APIs.
+
+### El servidor por dentro
+
+`NovaServer` no sabe de aiohttp ni de FastAPI: recibe una conexión abierta y sus mensajes. La Mac lo
+monta con aiohttp y la web con FastAPI. Cada pieza de `nova/server/` tiene un solo trabajo:
+
+| Archivo | Qué hace |
+|---|---|
+| `nova_server.py` | `NovaServer`: junta las piezas y reparte cada mensaje con un `match`. Lo que no depende de la conversación (cerebro, gastos, fotos, interrumpir) se atiende siempre; un mensaje, un gesto o calmar, solo con Nova libre |
+| `setup.py` | Arma los servicios según la Mac o la web |
+| `mac_app.py` | Rutas de aiohttp: `/ws`, `/browser`, `/api/session` y la interfaz compilada. Es la pareja de `web/app.py` |
+| `screens.py` | Las pantallas abiertas: mandar a una o a todas, y el historial visible |
+| `turns.py` | `TurnRunner`: el único candado de turno; responder, frases fijas, saludar, interrumpir y gestos |
+| `replies.py` | Pedirle algo a una pantalla y esperar la respuesta con su identificador; lo usan `photos.py` y `browser.py` |
+| `listening.py` | El micrófono: pasa lo que oye de su hilo al del servidor y empieza el turno por voz |
+| `voice_recognition.py` | Saber si soy yo y aprender mi voz |
+| `glances.py` | Vistazos por su cuenta y sus reglas |
+| `greetings.py` | Saludos y el audio guardado de las frases fijas |
+| `presentation.py` | "Preséntate" |
+| `memory_sync.py` | Cuándo se sube la memoria a Turso |
+| `texts.py` | Frases fijas y notas para el modelo |
+
+`server.py` se queda en la raíz solo para arrancarlo, porque así lo llaman Electron y `start.sh`.
+Las pruebas de `tests/test_server.py` hablan con `NovaServer` como lo hace la interfaz.
 
 ### Interfaz y Electron: IPC
 
@@ -276,15 +300,15 @@ rodea:
 
 | Pieza | En la Mac | En la web |
 |---|---|---|
-| Servidor | aiohttp en `server.py` | FastAPI en `web/app.py` (rutas), con `web/settings.py`, `web/session.py` y `web/socket_adapter.py`, como función de Vercel |
+| Servidor | aiohttp en `nova/server/mac_app.py` | FastAPI en `web/app.py` (rutas), con `web/settings.py`, `web/session.py` y `web/socket_adapter.py`, como función de Vercel |
 | Acceso | Solo desde `localhost` | Contraseña (`NOVA_WEB_PASSWORD`) y una cookie firmada, `HttpOnly` y `SameSite=Strict` |
 | Oír | Vosk y Whisper en la Mac | El dictado del navegador; en Chrome, el audio lo transcribe Google |
 | Memoria | SQLite con copia en Turso cada 30 s | Copia en `/tmp`: la baja de Turso al conectarse y la sube al terminar cada turno |
 | Buscar recuerdos por significado | fastembed y Qdrant | Apagado: usa solo el perfil |
 | Escribir en otra app, moverse, caras, Obsidian | Sí | No |
 
-`ServerFeatures` decide qué se enciende y `NovaServer` importa las librerías de la Mac solo si las
-usa. Al conectarse, el servidor manda `capabilities` y la interfaz oculta lo que no aplica, como el
+`ServerFeatures` decide qué se enciende y `nova/server/setup.py` importa las librerías de la Mac solo
+si las usa. Al conectarse, el servidor manda `capabilities` y la interfaz oculta lo que no aplica, como el
 botón del micrófono del servidor.
 
 Vercel corta cada conexión a los 300 segundos. La interfaz se reconecta sola en 1.5 segundos, y si

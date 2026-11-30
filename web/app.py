@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect, status
 from pydantic import ValidationError
 
-from server import NovaServer
+from nova.server import NovaServer
 from services.schemas import LoginRequest, SessionStatus, SocketAuth
 from web.session import SESSION_COOKIE, SESSION_SECONDS, SessionGuard, origin_matches_host
 from web.settings import FRONTEND_DIST, WEB_FEATURES, load_config, load_secrets

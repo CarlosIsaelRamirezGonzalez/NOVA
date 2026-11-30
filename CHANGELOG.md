@@ -2,11 +2,14 @@
 
 Cada versión tiene una etiqueta de git con el mismo nombre. Para ver una: `git show v0.6.0`.
 
-## Sin publicar · 29 de noviembre de 2026 · Pruebas del servidor
+## Sin publicar · 29 de noviembre de 2026 · Pruebas y servidor en piezas
 - Nova tiene sus primeras pruebas automatizadas: 16 pruebas de `server.py` (`tests/test_server.py`) que hablan con el servidor como lo hace la interfaz y revisan lo que sale. Cubren el estado al conectarse, un turno completo (emoción, texto, voz y `done`), el historial para otra pantalla, un fallo de la API, "Sigo respondiendo el turno anterior", interrumpir, cerrar la pestaña a media respuesta, la foto que pide Claude, una acción del navegador, moverse en todas las ventanas, la espera entre gestos, calmar, y en la Mac el micrófono, el saludo guardado y un turno por voz.
 - Claude y ElevenLabs están simulados (`tests/helpers.py`): no gastan API, no necesitan red y no tocan la memoria real ni Turso. Corren en unos 2 segundos con `.venv/bin/python -m pytest`.
 - Comprobado que sirven: al romper a propósito `server.py` de tres formas (moverse solo en una ventana, aceptar cualquier foto, no cancelar al desconectarse), cada vez falla la prueba que lo cuida.
 - Son la red de seguridad para partir `server.py` en piezas sin cambiar lo que ve la interfaz. Nuevo `requirements-dev.txt` con pytest, aparte de lo que instala la app.
+- `server.py` (1457 líneas, una clase con unos 50 métodos) se parte en `nova/server/`, una pieza por responsabilidad: pantallas, turnos, fotos, navegador, micrófono, reconocimiento de voz, vistazos, saludos, presentación, sincronización y las rutas de aiohttp. `server.py` queda en la raíz con 17 líneas, solo para arrancarlo, así que Electron y `start.sh` no cambian.
+- Pedir una foto y pedir una acción al navegador ya no están programados dos veces: comparten `PendingReplies`. Las reglas de "un turno a la vez" viven solo en `TurnRunner`, y las cinco funciones anidadas que se le pasaban al orquestador son ahora métodos de `TurnOutput`.
+- No cambia nada de lo que ve la interfaz: las 16 pruebas pasan sin modificarlas. También probado en vivo en otro puerto, con memoria temporal: rutas, rechazo de otros orígenes y un turno real con Claude y ElevenLabs. La versión web sigue sin cargar nada de la Mac al arrancar.
 
 ## Sin publicar · 24 de noviembre de 2026 · Nova se presenta
 - Si le digo "preséntate" (o "preséntate con mi grupo", "haz tu presentación"), Nova da la presentación de su propio proyecto: abre `docs/Nova.pptx` en Keynote a pantalla completa, se quita a una esquina, habla de cada diapositiva y las va pasando al ritmo de su voz. Al final se despide del grupo, avisa que yo me quedo a resolver dudas y se oculta.

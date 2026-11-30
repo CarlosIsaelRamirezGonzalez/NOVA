@@ -6,6 +6,7 @@ interfaz. Claude y ElevenLabs están simulados: no gastan API ni necesitan red.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -430,7 +431,7 @@ async def test_saying_nova_alone_gets_a_saved_greeting(mac_nova, voice) -> None:
         listening.on_wake()
         await screen.wait_for("done", count)
     greetings = [event.text for event in screen.of_type("token")]
-    assert all(before != after for before, after in zip(greetings, greetings[1:]))
+    assert all(before != after for before, after in pairwise(greetings))
     assert len(voice.spoken) == len(set(greetings)) < len(greetings)
 
 
