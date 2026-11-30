@@ -8,6 +8,8 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..')
 const SERVER_URL = 'http://127.0.0.1:8787'
+// Una presentación de Keynote a pantalla completa queda encima del nivel 'floating' y la tapaba.
+const WIDGET_LEVEL = 'screen-saver'
 const SERVER_START_TIMEOUT_MS = 90_000
 const WIDGET_SIZE = { width: 300, height: 400 }
 // Cuánto de la ventana puede salirse del borde: Nova nunca se pierde de vista.
@@ -160,7 +162,9 @@ function pickWanderTarget() {
  * @param {number} headingY - Parte vertical de esa dirección; ambas en cero si no va a ningún lado.
  */
 function sendTravel(vx, vy, headingX, headingY) {
-  widget?.webContents.send('window-travel', vx, vy, headingX, headingY)
+  // Al salir, la ventana ya está destruida y escribirle lanza un error.
+  if (!widget || widget.isDestroyed()) return
+  widget.webContents.send('window-travel', vx, vy, headingX, headingY)
 }
 
 /** Avanza un paso del viaje actual, o decide el siguiente paseo. */
@@ -392,7 +396,7 @@ function createWidget() {
     setTravelLoop(true)
   })
   widget.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
-  widget.setAlwaysOnTop(true, 'floating')
+  widget.setAlwaysOnTop(true, WIDGET_LEVEL)
 
   // Solo sus propias páginas se abren aquí; cualquier otro enlace va al navegador.
   widget.webContents.setWindowOpenHandler(({ url }) => {
@@ -403,8 +407,8 @@ function createWidget() {
     return { action: 'deny' }
   })
   widget.on('closed', () => {
-    setTravelLoop(false)
     widget = null
+    setTravelLoop(false)
   })
   void widget.loadURL(`${SERVER_URL}/?widget=1`)
 }
@@ -440,7 +444,7 @@ function presentWidget() {
     logWindowState('estaba amarrada a un escritorio')
     joinAllSpaces()
   }
-  widget.setAlwaysOnTop(true, 'floating')
+  widget.setAlwaysOnTop(true, WIDGET_LEVEL)
   widget.showInactive()
   widget.moveTop()
   logWindowState('aparece')

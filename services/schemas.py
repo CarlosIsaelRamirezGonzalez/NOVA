@@ -64,6 +64,18 @@ WriteStatus = (
 )
 
 
+class SlideBrief(BaseModel):
+    """Lo que Nova debe contar en una diapositiva de su presentación.
+
+    Attributes:
+        title: Título de la diapositiva.
+        points: Hechos que puede usar al hablar de ella.
+    """
+
+    title: str
+    points: str
+
+
 class FrontApp(BaseModel):
     """App que tengo al frente.
 

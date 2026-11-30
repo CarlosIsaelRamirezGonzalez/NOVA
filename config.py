@@ -51,6 +51,7 @@ class Config(BaseSettings):
         gmail_app_password: Contraseña de aplicación de esa cuenta; no es la contraseña normal.
         nova_email_to: A quién llegan los reportes; si falta, a la misma cuenta. Nunca lo decide
             el modelo.
+        nova_voice_gate: Si Nova solo responde a mi voz; apagado, le responde a cualquiera.
         nova_ambient_camera: Si Nova mira por su cuenta al oír otra voz, un ruido raro o de rutina.
         nova_glance_minutes: Cada cuánto da un vistazo de rutina; 0 lo apaga.
     """
@@ -81,6 +82,7 @@ class Config(BaseSettings):
     gmail_app_password: str = ""
     nova_email_to: str = ""
     nova_ambient_camera: bool = True
+    nova_voice_gate: bool = False
     nova_glance_minutes: int = Field(default=20, ge=0)
 
     @property

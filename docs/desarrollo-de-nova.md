@@ -44,6 +44,7 @@ que pueden requerir sus claves de entonces; para el video, conviene grabarlas ta
 | 28. Te reconoce | `v0.20.0` | Decirle "apréndete mi cara" y que distinga quién está en la foto | Solo aprende a una persona: la huella se queda en la Mac y las caras ajenas se descartan |
 | 29. Saluda y se despide | `v0.21.0` | Llamarla varias veces, oír saludos distintos y despedirla con "ya es todo" | Despedirla también apaga la plática: si no, se iba de la pantalla pero seguía oyendo 20 segundos |
 | 30. Usa mi navegador | Sin publicar | Abrirla en el panel de Chrome, pedirle "búscame vuelos a Cancún" y verla navegar sola, y preguntar antes de dar clic en "Comprar" | Lo delicado lo decide el código de la extensión, no el modelo: una página puede pedirle cosas, pero no puede saltarse la confirmación |
+| 31. Se presenta sola | Sin publicar | Decirle "preséntate" frente al grupo: abre sus diapositivas, las explica una por una, se despide y me deja las dudas | No lee un texto: escribe cada parte al momento, y la diapositiva cambia cuando termina su voz, calculando la duración por el tamaño del audio |
 
 ## Decisiones y por qué
 | Decisión | Alternativa | Motivo |

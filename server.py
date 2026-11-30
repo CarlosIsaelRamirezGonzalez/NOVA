@@ -13,7 +13,7 @@ import time
 import traceback
 from pathlib import Path
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import TYPE_CHECKING, Protocol
 
 from aiohttp import ClientSession, WSMsgType, web
@@ -95,6 +95,7 @@ from services.voice.tts_service import TTSService
 # El micrófono, el escritorio, las caras y la búsqueda por significado usan librerías que solo
 # existen en la Mac. Se importan al encenderlas, para que la versión web no las necesite.
 if TYPE_CHECKING:
+    from services.agents.presentation_service import PresentationService
     import numpy as np
 
     from services.voice.listening_service import ListeningService, ListenState
@@ -125,6 +126,13 @@ ALLOWED_ORIGINS = frozenset(
 )
 # La interfaz ya compilada, para que la app de escritorio no dependa de Vite.
 FRONTEND_DIST = Path(__file__).with_name("frontend") / "dist"
+PRESENTATION_DECK = Path(__file__).with_name("docs") / "Nova.pptx"
+# Dónde se pone y cómo se ve Nova mientras presenta.
+PRESENTATION_PLACE = "bottom_right"
+PRESENTATION_OPENING = "¡Va! Denme un segundo, abro mi presentación."
+# ElevenLabs entrega MP3 a 128 kbps: con el tamaño se sabe cuánto dura un audio.
+MP3_BYTES_PER_SECOND = 16000
+PRESENTATION_MOOD = EmotionBlend(components=[EmotionComponent(name="happy", intensity=0.6)])
 
 # Estos textos van en español porque el usuario los lee en la interfaz.
 # Lo que dice al llamarla sin pedirle nada, y con qué ánimo.
@@ -241,10 +249,20 @@ class NovaServer:
         self.agent.web_search = WebSearchService(self.anthropic, self.usage)
         # Solo se usa cuando le hablo desde la extensión de Chrome.
         self.agent.browser = BrowserAgent(self.anthropic, self.usage)
+        self.presentation: "PresentationService | None" = None
+        # Apagado, Nova no compara voces y le responde a quien le hable.
+        self.voice_gate = config.nova_voice_gate
         if self.features.desktop:
             from services.agents.writing_service import DesktopWriter
 
             self.agent.writer = DesktopWriter(self.agent.llm, self.agent.model)
+            # "Preséntate": solo si la presentación ya se generó.
+            if PRESENTATION_DECK.is_file():
+                from services.agents.presentation_service import PresentationService
+
+                self.presentation = PresentationService(
+                    self.agent.llm, self.agent.tts, self.agent.model, PRESENTATION_DECK
+                )
         self.agent.visual = VisualMemoryService(self.store, self.agent.llm, self.agent.model)
         # Los reportes por correo solo se ofrecen si hay cuenta de Gmail. Siempre llegan a mí.
         if config.gmail_address and config.gmail_app_password:
@@ -762,7 +780,10 @@ class NovaServer:
             # ni gasta un turno, ni llega a Claude.
             enrolling = self._is_enrolling_voice()
             voice = None if enrolling else await self._check_voice(samples)
-            if not enrolling and not self._voice_is_allowed(voice):
+            # "Preséntate" vale aunque no reconozca mi voz: frente a un grupo, en otro cuarto, mi
+            # voz suena distinta, y lo único que hace es abrir sus propias diapositivas.
+            presenting = bool(self.presentation and self.presentation.is_requested(text))
+            if not enrolling and not presenting and not self._voice_is_allowed(voice):
                 reason = "not Carlos" if voice else "too short to tell and not recognized recently"
                 print(f"[Voice] ignored: {reason}", flush=True)
                 if self.listening:
@@ -901,7 +922,7 @@ class NovaServer:
         Returns:
             Si soy yo, o `None` si no aplica.
         """
-        if not self.agent.voices:
+        if not self.agent.voices or not self.voice_gate:
             return None
         try:
             voice = await asyncio.to_thread(self.agent.voices.check, samples)
@@ -920,10 +941,10 @@ class NovaServer:
             voice: Resultado de comparar la voz con la mía; `None` si no se pudo saber.
 
         Returns:
-            Si soy yo. Sin mi voz aprendida, responde a cualquiera.
+            Si soy yo. Sin mi voz aprendida, o con `NOVA_VOICE_GATE` apagado, responde a cualquiera.
         """
         voices = self.agent.voices
-        if not voices or not voices.is_enrolled or not voices.is_available:
+        if not self.voice_gate or not voices or not voices.is_enrolled or not voices.is_available:
             return True
         if voice is not None:
             if voice.carlos_speaking:
@@ -1325,20 +1346,23 @@ class NovaServer:
 
         async with self.turn_lock:
             try:
-                await self.agent.run_turn(
-                    self.session,
-                    text,
-                    send_token,
-                    socket.send_bytes,
-                    send_emotion,
-                    take_photo,
-                    camera_on,
-                    send_search,
-                    spoken,
-                    voice,
-                    run_browser_action if browser_socket else None,
-                    browse_from_panel=browser_on,
-                )
+                if self.presentation and self.presentation.is_requested(text):
+                    await self._present(socket, text, send_token, send_emotion)
+                else:
+                    await self.agent.run_turn(
+                        self.session,
+                        text,
+                        send_token,
+                        socket.send_bytes,
+                        send_emotion,
+                        take_photo,
+                        camera_on,
+                        send_search,
+                        spoken,
+                        voice,
+                        run_browser_action if browser_socket else None,
+                        browse_from_panel=browser_on,
+                    )
                 await self._send(socket, DoneEvent())
                 if self.features.serverless:
                     self._sync_soon()
@@ -1348,6 +1372,42 @@ class NovaServer:
                 # El detalle queda en la terminal; al navegador no llegan respuestas de la API.
                 traceback.print_exc()
                 await self._send(socket, ErrorEvent(message=TURN_FAILED_MESSAGE))
+
+    async def _present(
+        self,
+        socket: ClientSocket,
+        text: str,
+        send_token: Callable[[str], Awaitable[None]],
+        send_emotion: Callable[[EmotionBlend], Awaitable[None]],
+    ) -> None:
+        """Nova da la presentación del proyecto y, al despedirse, se oculta.
+
+        Se quita a una esquina para no tapar las diapositivas. La plática se guarda solo si
+        termina: si la interrumpo, no queda a medias en el historial.
+
+        Args:
+            socket: Conexión con el navegador.
+            text: Lo que dije para pedirla.
+            send_token: Envía el texto de cada diapositiva.
+            send_emotion: Envía cómo se ve mientras presenta.
+        """
+        assert self.presentation
+        await self._broadcast(MoveEvent(place=PRESENTATION_PLACE))
+        await send_emotion(PRESENTATION_MOOD)
+        # Contesta de inmediato, con un audio ya guardado, mientras se abren las diapositivas: así
+        # no se queda callada sin que se sepa si oyó.
+        lead_seconds = 0.0
+        await send_token(f"{PRESENTATION_OPENING}\n\n")
+        opening = await self._greeting_audio(PRESENTATION_OPENING)
+        if opening:
+            await socket.send_bytes(opening)
+            lead_seconds = len(opening) / MP3_BYTES_PER_SECOND
+        talk = await self.presentation.present(self.session, send_token, socket.send_bytes, lead_seconds)
+        self.agent.conversation.add_user_message(text)
+        self.agent.conversation.add_assistant_message(talk)
+        # Como en una despedida: deja de oír la plática y hay que volver a llamarla.
+        self.agent.said_goodbye = True
+        await self._broadcast(MoveEvent(place="hide"))
 
     @staticmethod
     async def _send(socket: ClientSocket, event: ServerEvent) -> None:
