@@ -82,10 +82,11 @@ La interfaz se ordena por responsabilidad: cada carpeta de `frontend/src/` junta
 
 | Carpeta | Qué tiene |
 |---|---|
-| `character/` | El personaje: emociones y cómo se desvanecen, simulación (`novaState`), dibujo pixel por pixel y `NovaSprite` |
-| `brain/` | El cerebro 3D: la escena de three.js y su vista |
-| `camera/` | La cámara y la detección de gestos de la mano |
-| `connection/` | El protocolo del WebSocket (`protocol.ts`), la conexión que se reconecta sola (`NovaConnection.ts`), las direcciones y el token, y `useNova`, que junta todas las piezas y decide qué hacer con cada evento |
+| `app/` | Las piezas de la pantalla principal: barra de estado, chat, cuadro de mensajes, ventana flotante, vista previa de la cámara y confirmación de pagos. `App.tsx` solo las arma |
+| `character/` | El personaje: emociones y cómo se desvanecen, la simulación (`state/`, con `novaState.ts` de entrada), el dibujo pixel por pixel (`render/`) y `NovaSprite` |
+| `brain/` | El cerebro 3D: su vista, la lista de recuerdos y la escena de three.js, en capas dentro de `scene/` (base, red de neuronas y movimiento) |
+| `camera/` | La cámara, `CameraWatcher` (cara, sonrisa y gestos de la mano) y la detección de gestos |
+| `connection/` | El protocolo del WebSocket (`protocol.ts`), la conexión que se reconecta sola (`NovaConnection.ts`), las direcciones y el token, el estado del turno (`useTurnState`), las vistas que pide al servidor (`useServerViews`), qué hacer con cada evento (`turnEvents.ts`) y `useNova`, que junta todo |
 | `voice/` | `VoicePlayer`: reproduce la voz frase por frase, en orden, y mide el volumen para mover la boca |
 | `chat/` | Los mensajes del chat y cómo cambian, como funciones puras |
 | `listening/` | El micrófono del servidor: encenderlo, recordarlo y cerrarlo mientras Nova habla |
@@ -99,7 +100,7 @@ La interfaz se ordena por responsabilidad: cada carpeta de `frontend/src/` junta
 
 | Herramienta | Dónde | Cómo se usa |
 |---|---|---|
-| Electron | `desktop/main.cjs` | Abre una ventana transparente, sin marco y siempre encima, que carga `http://127.0.0.1:8787/?widget=1`. Pone el icono en la barra de menú y pide los permisos de micrófono y cámara a macOS |
+| Electron | `desktop/main.cjs` y sus módulos (`server`, `widget`, `position`, `travel`, `commands`, `tray`) | Abre una ventana transparente, sin marco y siempre encima, que carga `http://127.0.0.1:8787/?widget=1`. Pone el icono en la barra de menú y pide los permisos de micrófono y cámara a macOS |
 | Puente de preload | `desktop/preload.cjs` | Expone `window.novaDesktop` a la interfaz: arrastrarla, moverla, mostrarla u ocultarla y avisar del estado del micrófono |
 
 ## Cómo se comunican
@@ -196,20 +197,21 @@ campo de contraseña activo y se detiene si Carlos mueve el mouse o presiona Esc
    - los recuerdos relacionados: Qdrant busca por significado y SQLite da el contenido;
    - cuánto tiempo pasó desde la última plática, cómo se siente Nova y si la han interrumpido;
    - si la cámara está encendida y lo que ha notado de cómo se ve Carlos.
-5. **Elegir herramientas.** A Claude solo se le ofrecen las que tienen sentido en ese turno. Olvidar
-   y moverse siempre. Buscar en internet, si está disponible. La cámara, solo si está encendida o se
+5. **Elegir herramientas.** A Claude solo se le ofrecen las que tienen sentido en ese turno
+   (`choose_tools` en `services/agents/turn/tools.py`). Olvidar y moverse siempre. Buscar en internet, si está disponible. La cámara, solo si está encendida o se
    lo piden. Escribir en otra app y aprender la cara, solo si el mensaje lo pide con esas palabras.
 6. **Responder en streaming.** Claude Haiku 5.5 responde sin razonamiento previo, para empezar a
-   hablar pronto. Mientras llega el texto:
+   hablar pronto. Mientras llega el texto, `ReplyStreamer` (`turn/streaming.py`):
    - `EmotionTagFilter` separa las etiquetas de emoción, como `[[happy 0.6, curious 0.3]]`, y las
      manda como `emotion` antes que las palabras;
    - `NameFilter` quita "Carlos" cuando lo usa de muletilla;
    - `ChunkingService` corta el texto por oraciones completas, porque ElevenLabs entona mejor
      frases enteras;
    - `SpeechPipeline` pide a ElevenLabs hasta cuatro frases a la vez y entrega los audios en orden.
-7. **Usar una herramienta.** Si Claude pidió buscar, mirar, escribir o aprender la cara, Nova dice
-   una frase corta para no quedarse callada, se ejecuta la herramienta y Claude responde por segunda
-   vez ya con el resultado. Solo se permite una herramienta de este tipo por turno.
+7. **Usar una herramienta.** Si Claude pidió buscar, mirar, escribir, navegar o aprender la cara, Nova
+   dice una frase corta para no quedarse callada, se ejecuta la herramienta y Claude responde por
+   segunda vez ya con el resultado. Cada herramienta es un paso en `turn/tool_steps.py` con su frase,
+   su ejecución y lo que se le cuenta a Claude. Solo se permite una por turno.
 8. **Seguir platicando.** Durante 20 segundos después de que termina de hablar, se le puede seguir
    hablando sin volver a decir "Nova". Mientras ella habla, la interfaz cierra el micrófono con
    `mic_gate`. Si Carlos se despide, Nova se oculta al terminar.
@@ -218,6 +220,28 @@ campo de contraseña activo y se detiene si Carlos mueve el mouse o presiona Esc
 
 Escribir en la interfaz sigue el mismo camino desde el paso 4, con un mensaje `chat` en lugar de la
 voz.
+
+### Un turno por dentro
+
+`AgentManager.run_turn` recibe qué se pidió (`TurnInput`) y un canal (`TurnChannel`) por donde salen el
+texto, la voz y las emociones, y por donde pide fotos o usa el navegador. El servidor tiene su canal
+(`TurnOutput`, en `nova/server/turns.py`) y la consola el suyo (`ConsoleChannel`, en `nova_agm.py`).
+Las piezas viven en `services/agents/turn/`:
+
+| Archivo | Qué hace |
+|---|---|
+| `channel.py` | `TurnInput` y `TurnChannel` |
+| `intents.py` | Lo que decide el código: despedida, "mira", presentar a alguien, y las palabras que permiten escribir o aprender la cara |
+| `tools.py` | Las definiciones de herramientas y cuáles se ofrecen en cada turno |
+| `notes.py` | Las notas de contexto para el modelo y lo que se le cuenta tras cada herramienta |
+| `phrases.py` | Las frases que dice mientras usa una herramienta |
+| `streaming.py` | La respuesta en streaming y la herramienta que pidió |
+| `speech.py` | `SpeechPipeline` |
+| `tool_steps.py` | Un paso por herramienta: mirar, aprender la cara, buscar, escribir, navegar |
+| `forgetting.py` | Olvidar de verdad: recuerdos, lo visual, la cara y la voz |
+| `gestures.py` | Qué siente y qué se le dice al modelo de cada gesto |
+
+Las pruebas de `tests/test_turns.py` fijan lo que hace cada una, con las herramientas simuladas.
 
 ## Las herramientas que Claude puede pedir
 

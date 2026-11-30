@@ -45,6 +45,7 @@ que pueden requerir sus claves de entonces; para el video, conviene grabarlas ta
 | 29. Saluda y se despide | `v0.21.0` | Llamarla varias veces, oír saludos distintos y despedirla con "ya es todo" | Despedirla también apaga la plática: si no, se iba de la pantalla pero seguía oyendo 20 segundos |
 | 30. Usa mi navegador | Sin publicar | Abrirla en el panel de Chrome, pedirle "búscame vuelos a Cancún" y verla navegar sola, y preguntar antes de dar clic en "Comprar" | Lo delicado lo decide el código de la extensión, no el modelo: una página puede pedirle cosas, pero no puede saltarse la confirmación |
 | 31. Se presenta sola | Sin publicar | Decirle "preséntate" frente al grupo: abre sus diapositivas, las explica una por una, se despide y me deja las dudas | No lee un texto: escribe cada parte al momento, y la diapositiva cambia cuando termina su voz, calculando la duración por el tamaño del audio |
+| 32. Ordenar la casa | Sin publicar | Un archivo de 1120 líneas junto a sus piezas, y las pruebas que comparan la versión vieja con la nueva | Partir el código sin cambiar nada de lo que hace: cada pieza se comparó contra la anterior, y unas reglas escritas como pruebas evitan que vuelva el desorden |
 
 ## Decisiones y por qué
 | Decisión | Alternativa | Motivo |

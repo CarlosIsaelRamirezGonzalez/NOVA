@@ -1,0 +1,12 @@
+{
+  "name": "nova-code-rules",
+  "private": true,
+  "description": "Revisa que el TypeScript y el JavaScript de Nova cumplan las reglas del proyecto.",
+  "type": "module",
+  "scripts": {
+    "check": "node check-rules.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

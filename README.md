@@ -35,6 +35,13 @@ Compañera de IA personal con voz, emociones, memoria, cámara y búsqueda en in
 `pip install -r requirements-dev.txt` y luego `.venv/bin/python -m pytest`. Prueban el servidor con
 Claude y ElevenLabs simulados: no gastan API ni tocan tu memoria.
 
+También revisan que todo el código cumpla las reglas del proyecto; para incluir TypeScript y
+JavaScript, instala una vez el validador con `npm --prefix tools/code-rules install`. Por separado:
+`.venv/bin/python scripts/check_code_rules.py` y `npm --prefix tools/code-rules run check`.
+
+Las pruebas de la interfaz (el dibujo de Nova, comparado pixel por pixel) corren con
+`npm --prefix frontend test`.
+
 ## Presentación
 `docs/Nova.pptx` es la documentación técnica del proyecto: cronograma evolutivo por fases, vistas de
 arquitectura, requisitos, calidad y documentación al fallo, ordenada con normas ISO como guía. Con la app de
