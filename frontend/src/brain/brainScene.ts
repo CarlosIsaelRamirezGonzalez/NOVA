@@ -18,8 +18,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Brain, BrainMemory, Recall } from '../hooks/useNova'
-import type { Emotion } from './emotions'
+import type { Brain, BrainMemory, Recall } from '../connection/protocol'
+import type { Emotion } from '../character/emotions'
 
 /** Cuánto dura encendido un recuerdo después de que Nova lo usa. */
 const RECALL_GLOW_MS = 8000

@@ -72,11 +72,28 @@ todo pasa por el servidor, en `127.0.0.1:8787`.
 | Herramienta | Dónde | Cómo se usa |
 |---|---|---|
 | React y TypeScript | `frontend/src/App.tsx` | Arma las vistas: Nova, el cerebro, los gastos y "Cómo te ve" |
-| Canvas 2D | `frontend/src/nova/` | Dibuja a Nova en pixel art, pixel por pixel, con sus emociones, gestos y vuelo |
-| Web Audio | `frontend/src/hooks/useNova.ts` | Decodifica y reproduce cada frase de voz en orden, y mide el volumen para mover la boca |
-| MediaPipe Tasks Vision | `frontend/src/hooks/useCamera.ts` | Detecta cara y manos en el navegador para reconocer gestos. El video no sale de la Mac |
-| three.js y d3-force-3d | `frontend/src/components/BrainView.tsx` | Muestra la memoria como neuronas en 3D que se encienden al recordar |
+| Canvas 2D | `frontend/src/character/` | Dibuja a Nova en pixel art, pixel por pixel, con sus emociones, gestos y vuelo |
+| Web Audio | `frontend/src/voice/VoicePlayer.ts` | Decodifica y reproduce cada frase de voz en orden, y mide el volumen para mover la boca |
+| MediaPipe Tasks Vision | `frontend/src/camera/useCamera.ts` | Detecta cara y manos en el navegador para reconocer gestos. El video no sale de la Mac |
+| three.js y d3-force-3d | `frontend/src/brain/` | Muestra la memoria como neuronas en 3D que se encienden al recordar |
 | Tailwind | `frontend/src/index.css` | Estilos |
+
+La interfaz se ordena por responsabilidad: cada carpeta de `frontend/src/` junta todo lo de una parte.
+
+| Carpeta | Qué tiene |
+|---|---|
+| `character/` | El personaje: emociones y cómo se desvanecen, simulación (`novaState`), dibujo pixel por pixel y `NovaSprite` |
+| `brain/` | El cerebro 3D: la escena de three.js y su vista |
+| `camera/` | La cámara y la detección de gestos de la mano |
+| `connection/` | El protocolo del WebSocket (`protocol.ts`), la conexión que se reconecta sola (`NovaConnection.ts`), las direcciones y el token, y `useNova`, que junta todas las piezas y decide qué hacer con cada evento |
+| `voice/` | `VoicePlayer`: reproduce la voz frase por frase, en orden, y mide el volumen para mover la boca |
+| `chat/` | Los mensajes del chat y cómo cambian, como funciones puras |
+| `listening/` | El micrófono del servidor: encenderlo, recordarlo y cerrarlo mientras Nova habla |
+| `dictation/` | El dictado del navegador en la versión web |
+| `usage/` y `visual/` | Las vistas de gastos y de "Cómo te ve" |
+| `access/` | La pantalla de contraseña de la web y la extensión |
+| `desktop/` | Aparecer y ocultarse en la app de escritorio |
+| `browser/` y `extension/` | Las acciones en Chrome y el service worker de la extensión |
 
 ### Ventana de escritorio
 
@@ -188,6 +205,7 @@ voz.
 | Escribir en otra app | `DesktopWriter` captura la ventana al frente y se la da a un redactor aparte: otra llamada a Claude sin herramientas ni memoria. Lo que redacta se limpia en código para que nunca incluya un Enter, y se teclea. Nunca se envía nada |
 | Mandar un reporte por correo | `ReportService` lo prepara en segundo plano y la plática sigue: Claude Sonnet 5.5 investiga y escribe, mermaid-cli dibuja los diagramas y Gmail lo envía. Al terminar, el servidor manda `email_done` y en el chat aparece "Te mandé el correo". Solo llega a Carlos |
 | Usar el navegador | Solo desde la extensión de Chrome. `BrowserAgent` le da la tarea a Claude Sonnet 5.5, que pide acciones una por una; el servidor manda cada una como `browser_action` y espera `browser_result`. La extensión pide confirmación antes de comprar, enviar, publicar o borrar, y nunca escribe en contraseñas ni tarjetas. Al final, Nova cuenta lo que pasó |
+| Presentarse | No es una herramienta del modelo: si digo "preséntate", el servidor lo detecta y `PresentationService` abre `docs/Nova.pptx` en Keynote con AppleScript. Por cada diapositiva, Haiku escribe dos frases con los hechos de `presentation_outline.py`, ElevenLabs las dice y, al terminar el audio, Keynote pasa a la siguiente. Al final se despide y se oculta. Solo en la Mac |
 | Moverse | El servidor manda `move` a todas las ventanas y Electron vuela a la esquina, se queda quieta, pasea, gira, baila o se oculta |
 | Olvidar | `MemoryService` decide qué recuerdos corresponden al pedido, los borra de SQLite, Qdrant y Obsidian, y limpia el rastro en la nube. Nova confirma con lo que realmente se borró |
 
@@ -287,7 +305,7 @@ servidor de Vercel. Lo que la hace distinta es que puede usar el navegador.
 | Service worker | `frontend/src/extension/background.ts` | Abre el panel al tocar el icono de Nova y le presta el navegador a la Nova de la Mac por `127.0.0.1:8787/browser`, aunque el panel esté cerrado |
 | Confirmación | `extension/confirm.html` | Ventanita que pregunta por un pago cuando la tarea viene de la Mac |
 | Iconos | `extension/icons/` | La cabeza de Nova recortada de la hoja del personaje, en 16, 32, 48 y 128 px |
-| Conexión | `frontend/src/nova/server.ts` | En la extensión, usa `https://nova-teal-two.vercel.app` y un token en lugar de la cookie |
+| Conexión | `frontend/src/connection/server.ts` | En la extensión, usa `https://nova-teal-two.vercel.app` y un token en lugar de la cookie |
 | Acciones | `frontend/src/browser/actions.ts` | Ejecuta lo que pide el servidor con `chrome.tabs` y `chrome.scripting`, y decide qué necesita confirmación |
 | Dentro de la página | `frontend/src/browser/page.ts` | Lee el texto visible, numera botones y campos, ilumina y da clic, escribe como lo haría una persona y deja notas de Nova |
 

@@ -1,7 +1,7 @@
 /** Pide la contraseña en la web y en la extensión antes de mostrar a Nova; en la Mac no aparece. */
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { IS_EXTENSION, apiUrl, saveToken, sessionHeaders } from '../nova/server'
+import { IS_EXTENSION, apiUrl, saveToken, sessionHeaders } from '../connection/server'
 
 /** Respuesta del servidor sobre la sesión; `token` solo llega si la extensión lo pidió. */
 type SessionStatus = { required: boolean; authenticated: boolean; token?: string | null }

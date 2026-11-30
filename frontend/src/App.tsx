@@ -1,16 +1,17 @@
 /** Interfaz principal de Nova. */
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { BrainView } from './components/BrainView'
-import { NovaSprite } from './components/NovaSprite'
-import { UsageView } from './components/UsageView'
-import { VisualView } from './components/VisualView'
-import { useCamera } from './hooks/useCamera'
-import { useDictation } from './hooks/useDictation'
-import { useNova, type ListenState } from './hooks/useNova'
-import { useWidgetPresence } from './hooks/useWidgetPresence'
-import { describeBlend, type Activity, type EmotionBlend } from './nova/emotions'
-import type { Gesture } from './nova/gestures'
+import { BrainView } from './brain/BrainView'
+import { NovaSprite } from './character/NovaSprite'
+import { UsageView } from './usage/UsageView'
+import { VisualView } from './visual/VisualView'
+import { useCamera } from './camera/useCamera'
+import { useDictation } from './dictation/useDictation'
+import type { ListenState } from './connection/protocol'
+import { useNova } from './connection/useNova'
+import { useWidgetPresence } from './desktop/useWidgetPresence'
+import { describeBlend, type Activity, type EmotionBlend } from './character/emotions'
+import type { Gesture } from './camera/gestures'
 
 /**
  * Muestra en el chat qué buscó Nova y de dónde salió la información.

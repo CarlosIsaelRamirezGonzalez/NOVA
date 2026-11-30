@@ -1,7 +1,7 @@
 /** Vista de la memoria visual: lo que Nova ha notado de cómo te ves, para revisarlo y borrarlo. */
 
 import { useEffect } from 'react'
-import type { VisualObservation, VisualProfile } from '../hooks/useNova'
+import type { VisualObservation, VisualProfile } from '../connection/protocol'
 
 /** Nombre de cada campo en la interfaz. */
 const FIELD_LABELS: Record<keyof VisualObservation, string> = {

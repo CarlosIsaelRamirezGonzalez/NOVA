@@ -1,7 +1,7 @@
 /** Vista de gastos: lo que Nova lleva gastado en Claude y los créditos de voz. */
 
 import { useEffect, useId, useState } from 'react'
-import type { Usage, UsageDay, UsagePurpose } from '../hooks/useNova'
+import type { Usage, UsageDay, UsagePurpose } from '../connection/protocol'
 
 /** Serie de la gráfica: cada una conserva su color aunque otra esté en cero. */
 type Series = { key: 'conversation' | 'memory' | 'search' | 'report' | 'browser'; label: string; color: string }

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { FaceLandmarker, HandLandmarker } from '@mediapipe/tasks-vision'
-import type { EmotionBlend } from '../nova/emotions'
-import { detectGesture, type Gesture } from '../nova/gestures'
+import type { EmotionBlend } from '../character/emotions'
+import { detectGesture, type Gesture } from './gestures'
 
 /** Tiempo para que la cámara ajuste la luz: la primera imagen suele salir oscura. */
 const ONE_SHOT_SETTLE_MS = 900

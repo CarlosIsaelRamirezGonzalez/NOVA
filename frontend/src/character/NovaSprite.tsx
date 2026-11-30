@@ -1,10 +1,10 @@
 /** Componente que conecta la animación de Nova con React y el navegador. */
 
 import { useEffect, useRef } from 'react'
-import { describeBlend, type Activity, type EmotionBlend } from '../nova/emotions'
-import { CANVAS_SIZE, createNovaState, flinch, poke, soothe, stepNova, showBack, startDance, startSpin, startWave } from '../nova/novaState'
-import { PixelBuffer } from '../nova/pixelBuffer'
-import { renderNova } from '../nova/renderNova'
+import { describeBlend, type Activity, type EmotionBlend } from './emotions'
+import { CANVAS_SIZE, createNovaState, flinch, poke, soothe, stepNova, showBack, startDance, startSpin, startWave } from './novaState'
+import { PixelBuffer } from './pixelBuffer'
+import { renderNova } from './renderNova'
 
 // Ritmo de animación y calibración de la voz.
 const FRAME_SECONDS = 1 / 30

@@ -1,9 +1,9 @@
 /** Vista del cerebro de Nova: sus recuerdos como neuronas en 3D que se encienden al recordarlos. */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Brain, BrainMemory, Recall } from '../hooks/useNova'
-import { BrainScene, dominantEmotion, EMOTION_COLORS } from '../nova/brainScene'
-import { describeBlend, type EmotionBlend } from '../nova/emotions'
+import type { Brain, BrainMemory, Recall } from '../connection/protocol'
+import { BrainScene, dominantEmotion, EMOTION_COLORS } from './brainScene'
+import { describeBlend, type EmotionBlend } from '../character/emotions'
 
 /** Cuánto puede moverse el cursor en un clic; si se mueve más, fue un arrastre para girar. */
 const CLICK_TOLERANCE_PX = 5
