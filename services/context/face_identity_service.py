@@ -142,7 +142,7 @@ class FaceIdentityService:
         canvas = np.zeros((DETECTOR_SIZE, DETECTOR_SIZE, 3), dtype=np.float32)
         canvas[: resized.height, : resized.width] = np.asarray(resized, dtype=np.float32)
         blob = ((canvas - 127.5) / 128.0).transpose(2, 0, 1)[None]
-        outputs = self.detector.run(None, {self.detector.get_inputs()[0].name: blob})
+        outputs = self.detector.run(None, {self.detector.get_inputs()[0].name: blob})  # frontera: onnxruntime solo recibe un diccionario
 
         boxes: list[np.ndarray] = []
         scores: list[np.ndarray] = []
@@ -231,7 +231,7 @@ class FaceIdentityService:
             (ALIGNED_SIZE, ALIGNED_SIZE), Image.Transform.AFFINE, coefficients, Image.Resampling.BILINEAR
         )
         blob = ((np.asarray(aligned, dtype=np.float32) - 127.5) / 127.5).transpose(2, 0, 1)[None]
-        vector = self.recognizer.run(None, {self.recognizer.get_inputs()[0].name: blob})[0][0]
+        vector = self.recognizer.run(None, {self.recognizer.get_inputs()[0].name: blob})[0][0]  # frontera: onnxruntime solo recibe un diccionario
         return vector / np.linalg.norm(vector)
 
     def enroll(self, photos: list[str]) -> FaceEnrollment:

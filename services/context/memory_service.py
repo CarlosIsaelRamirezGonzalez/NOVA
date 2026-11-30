@@ -4,25 +4,19 @@ import asyncio
 import time
 import traceback
 from collections.abc import Awaitable, Callable
-from datetime import datetime
 
 from services.agents.llms_service import LLMService
 from services.context.emotional_state_service import EmotionalStateService
+from services.context.memory_extraction import MemoryExtractor
+from services.context.memory_forgetting import MemoryEraser
 from services.context.memory_store import MemoryStore
 from services.context.obsidian_vault import ObsidianVault
 from services.context.search_index import SearchIndex
 from services.schemas import (
     BrainEvent,
     BrainLink,
-    ChatMessage,
-    ChatRequest,
-    ExtractionResult,
-    ForgetDecision,
     Memory,
 )
-
-# Es rápido y barato, y extrae en segundo plano para no retrasar la respuesta.
-EXTRACTION_MODEL = "claude-haiku-5-5"
 
 RECALL_LIMIT = 6
 SEARCH_CANDIDATES = 15
@@ -33,16 +27,11 @@ IMPORTANCE_WEIGHT = 0.08
 # Con un límite bajo se perdían cosas útiles: buscar por significado no siempre las encuentra.
 PROFILE_IMPORTANCE = 0.6
 PROFILE_LIMIT = 20
-EXISTING_FOR_EXTRACTION = 8
 
 # Enlaces entre recuerdos para el cerebro y Obsidian.
 LINK_NEIGHBORS = 4
 MIN_LINK_STRENGTH = 0.3
 
-# Una palabra corta podría borrar mensajes que no tienen nada que ver.
-MIN_FORGET_TERM_CHARS = 4
-FORGET_CANDIDATES = 60
-FORGET_CONTEXT_MESSAGES = 6
 
 # Al reiniciar rápido, el proceso anterior puede tardar en soltar la carpeta del índice.
 INDEX_OPEN_ATTEMPTS = 20
@@ -50,44 +39,6 @@ INDEX_RETRY_SECONDS = 1.0
 
 SECONDS_PER_HOUR = 3600
 SECONDS_PER_DAY = 86400
-
-EXTRACTION_PROMPT = """
-You maintain the long-term memory of Nova, the personal AI companion of Carlos. From the latest
-exchange, extract only what will still be useful to remember in future conversations.
-
-Save, as one short sentence in Mexican Spanish that makes sense on its own, naming Carlos:
-- fact, preference: stable things about him, what he likes, his work and projects.
-- person: people or pets in his life and who they are to him. Keep their names.
-- event: something that happened to him.
-- plan: something he intends to do; turn relative dates into absolute ones using today's date.
-- moment: a significant moment between him and Nova, such as a threat to shut her down or an apology.
-
-Rules:
-- Use only what Carlos said himself. Nova's text is context, never a source of facts about him.
-- Skip small talk, questions, requests for help, general knowledge, and passing states like being
-  hungry. Most exchanges contain nothing worth saving, and an empty list is the right answer then.
-- Skip anything that looks like a joke, a test, or a hypothetical.
-- Importance: 0.3 for a small detail, 0.6 for something clearly useful, 0.8 for fears, health, and
-  anything that should change Nova's advice, 0.9 only for core facts about who he is and who matters
-  most to him.
-- A moment is its own memory: an apology doesn't replace the threat it apologized for.
-- If it is already covered by an existing memory, don't save it again. If it corrects or updates one,
-  save the new version and set `replaces` to that memory's id. Otherwise `replaces` is null.
-"""
-
-FORGET_PROMPT = """
-Carlos asked Nova to forget something. Using his message and the recent conversation, decide exactly
-what he means, including vague requests like "olvida eso", which refer to what was just discussed.
-
-Return:
-- memory_ids: the ids of the memories, from the list given, that he wants gone. Be precise: don't
-  include memories on other subjects. Return an empty list if nothing matches.
-- search_terms: very specific words that identify the subject, such as a person's or pet's name, used
-  to erase the messages that mention it. Never include common words or his own name.
-"""
-
-FORGET_SCHEMA = ForgetDecision.model_json_schema()
-EXTRACTION_SCHEMA = ExtractionResult.model_json_schema()
 
 
 def describe_age(created_at: float) -> str:
@@ -143,7 +94,10 @@ class MemoryService:
         self.index = index
         self.llm = llm
         self.emotional_state = emotional_state
+        # Recordar y olvidar comparten candado: un recuerdo a medio guardar no debe escaparse.
         self.lock = asyncio.Lock()
+        self.extractor = MemoryExtractor(store, index, llm, emotional_state)
+        self.eraser = MemoryEraser(store, index, llm)
         self.pending: set[asyncio.Task[None]] = set()
         self.vault: ObsidianVault | None = None
         self.on_change: Callable[[BrainEvent], Awaitable[None]] | None = None
@@ -225,102 +179,6 @@ class MemoryService:
         except Exception:
             traceback.print_exc()
 
-    async def forget_by_id(self, memory_id: int) -> list[Memory]:
-        """Borra un recuerdo concreto y los mensajes que lo mencionan.
-
-        Args:
-            memory_id: Recuerdo que se va a borrar.
-
-        Returns:
-            Los recuerdos borrados.
-        """
-        async with self.lock:
-            targets = self.store.memories_by_id([memory_id])
-            terms: list[str] = []
-
-            # El modelo solo aporta palabras para limpiar los mensajes; qué borrar ya está decidido.
-            # Si falla, el recuerdo se borra de todos modos.
-            if targets:
-                try:
-                    request = self._forget_request(f"Olvida esto: {targets[0].content}")
-                    completion = await self.llm.complete(request)
-                    terms = ForgetDecision.model_validate_json(completion).search_terms
-                except Exception:
-                    traceback.print_exc()
-            forgotten = await self._forget([memory_id], terms)
-        await self.publish()
-        return forgotten
-
-    async def forget_from_request(self, user_input: str) -> list[Memory]:
-        """Interpreta lo que quiero olvidar y lo borra.
-
-        Args:
-            user_input: Mensaje con el que lo pedí.
-
-        Returns:
-            Los recuerdos borrados.
-        """
-        # Espera a las extracciones en curso: un recuerdo a medio guardar no debe escaparse.
-        async with self.lock:
-            request = self._forget_request(user_input)
-            completion = await self.llm.complete(request)
-            decision = ForgetDecision.model_validate_json(completion)
-            forgotten = await self._forget(decision.memory_ids, decision.search_terms)
-        await self.publish()
-        return forgotten
-
-    async def _forget(self, memory_ids: list[int], search_terms: list[str]) -> list[Memory]:
-        """Borra recuerdos, sus vectores y los mensajes que los mencionan.
-
-        Args:
-            memory_ids: Recuerdos que se van a borrar.
-            search_terms: Palabras específicas de los mensajes que se van a borrar.
-
-        Returns:
-            Los recuerdos borrados.
-        """
-        forgotten = self.store.delete_memories(memory_ids)
-        for memory in forgotten:
-            await asyncio.to_thread(self.index.remove, memory.id)
-
-        erased_messages = 0
-        for term in search_terms:
-            if len(term.strip()) >= MIN_FORGET_TERM_CHARS:
-                erased_messages += self.store.delete_messages_containing(term.strip())
-
-        print(
-            f"[Memory] forgot {len(forgotten)} memories, "
-            f"erased {erased_messages} messages by term",
-            flush=True,
-        )
-        return forgotten
-
-    def _forget_request(self, user_input: str) -> ChatRequest:
-        """Construye la petición para interpretar qué hay que olvidar.
-
-        Args:
-            user_input: Mensaje con el que lo pedí.
-
-        Returns:
-            La petición lista para enviarse.
-        """
-        memories = self.store.active_memories()[-FORGET_CANDIDATES:]
-        listed = "\n".join(f"[{memory.id}] {memory.content}" for memory in memories)
-        recent = self.store.recent_messages(FORGET_CONTEXT_MESSAGES)
-        conversation = "\n".join(f"{item.role}: {item.content}" for item in recent)
-        content = (
-            f"Memories:\n{listed or '(none)'}\n\nRecent conversation:\n{conversation}\n\n"
-            f"Carlos's request:\n{user_input}"
-        )
-        return ChatRequest(
-            purpose="memory",
-            model=EXTRACTION_MODEL,
-            messages=[
-                ChatMessage(role="system", content=FORGET_PROMPT),
-                ChatMessage(role="user", content=content),
-            ],
-            output_schema=FORGET_SCHEMA,
-        )
 
     def _links(self, memories: list[Memory]) -> list[BrainLink]:
         """Calcula las conexiones entre recuerdos con significado parecido.
@@ -394,22 +252,45 @@ class MemoryService:
 
         return sorted(memories, key=relevance, reverse=True)[:RECALL_LIMIT]
 
-    async def _nearest(self, query: str) -> list[Memory]:
-        """Busca los recuerdos más parecidos, sin importar qué tan poco se parezcan.
-
-        Sirve para que el extractor no duplique: un recuerdo poco parecido a la pregunta
-        puede ser justo el que ya contiene el dato.
+    async def forget_by_id(self, memory_id: int) -> list[Memory]:
+        """Borra un recuerdo concreto y los mensajes que lo mencionan.
 
         Args:
-            query: Texto de búsqueda.
+            memory_id: Recuerdo que se va a borrar.
 
         Returns:
-            Los recuerdos más cercanos.
+            Los recuerdos borrados.
         """
-        if not self.index.is_ready:
-            return []
-        hits = await asyncio.to_thread(self.index.search, query, EXISTING_FOR_EXTRACTION)
-        return self.store.memories_by_id([hit.memory_id for hit in hits])
+        async with self.lock:
+            targets = self.store.memories_by_id([memory_id])
+            terms: list[str] = []
+
+            # El modelo solo aporta palabras para limpiar los mensajes; qué borrar ya está decidido.
+            # Si falla, el recuerdo se borra de todos modos.
+            if targets:
+                try:
+                    terms = (await self.eraser.decide(f"Olvida esto: {targets[0].content}")).search_terms
+                except Exception:
+                    traceback.print_exc()
+            forgotten = await self.eraser.erase([memory_id], terms)
+        await self.publish()
+        return forgotten
+
+    async def forget_from_request(self, user_input: str) -> list[Memory]:
+        """Interpreta lo que quiero olvidar y lo borra.
+
+        Args:
+            user_input: Mensaje con el que lo pedí.
+
+        Returns:
+            Los recuerdos borrados.
+        """
+        # Espera a las extracciones en curso: un recuerdo a medio guardar no debe escaparse.
+        async with self.lock:
+            decision = await self.eraser.decide(user_input)
+            forgotten = await self.eraser.erase(decision.memory_ids, decision.search_terms)
+        await self.publish()
+        return forgotten
 
     async def _remember(self, user_input: str, reply: str) -> None:
         """Extrae recuerdos de un intercambio y los guarda.
@@ -423,67 +304,9 @@ class MemoryService:
         # Una a la vez, para que dos extracciones seguidas no dupliquen el mismo recuerdo.
         async with self.lock:
             try:
-                source_id = self.store.last_message_id()
-                existing = await self._nearest(user_input)
-                request = self._extraction_request(user_input, reply, existing)
-                completion = await self.llm.complete(request)
-                result = ExtractionResult.model_validate_json(completion)
-                await self._save(result, source_id, {memory.id for memory in existing})
+                saved = await self.extractor.extract(user_input, reply)
             except Exception:
                 traceback.print_exc()
                 return
-
-        if result.memories:
+        if saved:
             await self.publish()
-
-    @staticmethod
-    def _extraction_request(user_input: str, reply: str, existing: list[Memory]) -> ChatRequest:
-        """Construye la petición para el modelo extractor.
-
-        Args:
-            user_input: Mi mensaje.
-            reply: Respuesta de Nova.
-            existing: Recuerdos parecidos, para no duplicarlos.
-
-        Returns:
-            La petición lista para enviarse.
-        """
-        today = datetime.now().astimezone().strftime("%A, %Y-%m-%d")
-        known = "\n".join(f"[{memory.id}] {memory.content}" for memory in existing)
-        content = (
-            f"Today is {today}.\n\nExisting memories:\n{known or '(none)'}\n\n"
-            f"Carlos said:\n{user_input}\n\nNova replied:\n{reply}"
-        )
-        return ChatRequest(
-            purpose="memory",
-            model=EXTRACTION_MODEL,
-            messages=[
-                ChatMessage(role="system", content=EXTRACTION_PROMPT),
-                ChatMessage(role="user", content=content),
-            ],
-            output_schema=EXTRACTION_SCHEMA,
-        )
-
-    async def _save(self, result: ExtractionResult, source_id: int | None, known: set[int]) -> None:
-        """Guarda los recuerdos extraídos y actualiza el índice.
-
-        Args:
-            result: Lo que propuso el extractor.
-            source_id: Mensaje del que salieron.
-            known: Identificadores que el extractor pudo ver; solo esos se pueden reemplazar.
-        """
-        emotions = self.emotional_state.current()
-
-        for item in result.memories:
-            # Evita que un identificador inventado deje obsoleto un recuerdo que no tiene relación.
-            replaces = item.replaces if item.replaces in known else None
-            importance = min(1.0, max(0.0, item.importance))
-            memory = self.store.add_memory(
-                item.kind, item.content, importance, emotions, source_id, replaces
-            )
-
-            if self.index.is_ready:
-                await asyncio.to_thread(self.index.add, memory)
-                if replaces is not None:
-                    await asyncio.to_thread(self.index.remove, replaces)
-            print(f"[Memory] saved #{memory.id}: {memory.content}", flush=True)

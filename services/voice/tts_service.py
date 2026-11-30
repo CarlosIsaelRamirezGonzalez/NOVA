@@ -5,7 +5,7 @@ import re
 from aiohttp import ClientSession
 
 from services.context.usage_service import UsageService
-from services.schemas import ElevenLabsHeaders, TtsRequest, VoiceQuota, VoiceSettings
+from services.schemas import ElevenLabsHeaders, ElevenLabsSubscription, TtsRequest, VoiceQuota, VoiceSettings
 
 API_URL = "https://api.elevenlabs.io/v1/text-to-speech"
 OUTPUT_FORMAT = "mp3_44100_128"
@@ -160,12 +160,12 @@ class TTSService:
                 if response.status != 200:
                     print(f"[TTS] quota error {response.status}", flush=True)
                     return None
-                subscription = await response.json()
+                subscription = ElevenLabsSubscription.model_validate_json(await response.read())
             return VoiceQuota(
-                tier=subscription["tier"],
-                used=subscription["character_count"],
-                limit=subscription["character_limit"],
-                resets_at=subscription.get("next_character_count_reset_unix"),
+                tier=subscription.tier,
+                used=subscription.character_count,
+                limit=subscription.character_limit,
+                resets_at=subscription.next_character_count_reset_unix,
             )
         except Exception as error:
             print(f"[TTS] quota failed: {error}", flush=True)

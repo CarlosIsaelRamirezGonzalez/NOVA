@@ -19,7 +19,11 @@ class SearchIndex(Protocol):
         ...
 
     def open(self, memories: list[Memory]) -> None:
-        """Carga el índice con los recuerdos vigentes."""
+        """Carga el índice con los recuerdos vigentes.
+
+        Args:
+            memories: Recuerdos que se indexan.
+        """
         ...
 
     def close(self) -> None:
@@ -27,19 +31,43 @@ class SearchIndex(Protocol):
         ...
 
     def add(self, memory: Memory) -> None:
-        """Agrega o actualiza un recuerdo."""
+        """Agrega o actualiza un recuerdo.
+
+        Args:
+            memory: Recuerdo nuevo o cambiado.
+        """
         ...
 
     def remove(self, memory_id: int) -> None:
-        """Quita un recuerdo."""
+        """Quita un recuerdo.
+
+        Args:
+            memory_id: Recuerdo que se quita.
+        """
         ...
 
     def search(self, query: str, limit: int) -> list[VectorHit]:
-        """Busca los recuerdos más parecidos a un texto."""
+        """Busca los recuerdos más parecidos a un texto.
+
+        Args:
+            query: Texto que se busca.
+            limit: Cuántos recuerdos devolver como máximo.
+
+        Returns:
+            Los más parecidos, del más al menos.
+        """
         ...
 
     def neighbors(self, memory_id: int, limit: int) -> list[VectorHit]:
-        """Busca los recuerdos más parecidos a otro recuerdo."""
+        """Busca los recuerdos más parecidos a otro recuerdo.
+
+        Args:
+            memory_id: Recuerdo de referencia.
+            limit: Cuántos recuerdos devolver como máximo.
+
+        Returns:
+            Los más parecidos, del más al menos.
+        """
         ...
 
 

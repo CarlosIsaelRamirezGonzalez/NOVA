@@ -13,20 +13,20 @@ import html
 import re
 import smtplib
 import ssl
-import tempfile
 import traceback
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from email.message import EmailMessage
 from email.utils import make_msgid
-from pathlib import Path
 
 import certifi
 import markdown
 from anthropic import AsyncAnthropic
 
+from services.agents.claude_api import ApiMessage, OutputConfig, ServerTool
 from services.agents.llms_service import claude_usage
+from services.agents.report_diagrams import DiagramDrawer
 from services.context.usage_service import UsageService
 from services.schemas import EmailDoneEvent, ReportDiagram, ReportDraft
 
@@ -45,23 +45,8 @@ MAX_PARALLEL_REPORTS = 1
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 465
 SMTP_TIMEOUT_SECONDS = 60
-MERMAID_CLI = Path(__file__).resolve().parents[2] / "tools" / "mermaid" / "node_modules" / ".bin" / "mmdc"
-MERMAID_TIMEOUT_SECONDS = 90
-MERMAID_BLOCK = re.compile(r"```mermaid[ \t]*\n(.*?)```", re.DOTALL)
 CITATION_MARK = re.compile(r"\[\[?\d+\]\]?")
 DEFAULT_SUBJECT = "Reporte de Nova"
-# Si Mermaid rechaza un diagrama, un modelo barato lo corrige una vez con el mensaje de error.
-REPAIR_MODEL = "claude-haiku-5-5"
-REPAIR_MAX_TOKENS = 4000
-REPAIR_PROMPT = """Fix this Mermaid diagram so mermaid-cli 12 can render it. Keep its meaning and labels.
-Reply with only the corrected Mermaid code, without code fences or comments.
-
-Error:
-{error}
-
-Diagram:
-{source}"""
-CODE_FENCE = re.compile(r"^```(?:mermaid)?\s*|\s*```$")
 MAX_SUBJECT_CHARS = 120
 
 REPORT_PROMPT = """
@@ -123,15 +108,7 @@ class ReportService:
         self.limit = asyncio.Semaphore(MAX_PARALLEL_REPORTS)
         self.pending: set[asyncio.Task[None]] = set()
         self.on_done: DoneHandler | None = None
-
-    @property
-    def can_draw_diagrams(self) -> bool:
-        """Indica si mermaid-cli está instalado.
-
-        Returns:
-            Si los diagramas se pueden dibujar en este equipo.
-        """
-        return MERMAID_CLI.exists()
+        self.diagrams = DiagramDrawer(client, usage)
 
     def start(self, request: str, conversation: str) -> None:
         """Empieza un reporte sin hacer esperar a la conversación.
@@ -158,7 +135,7 @@ class ReportService:
             print(f"[Report] started: {request[:80]}", flush=True)
             try:
                 draft = await self._write(request, conversation)
-                diagrams, body = await self._draw_diagrams(draft.markdown)
+                diagrams, body = await self.diagrams.draw_all(draft.markdown)
                 message = self._compose(draft, body, diagrams)
                 await asyncio.to_thread(self._send, message)
             except Exception:
@@ -199,11 +176,10 @@ class ReportService:
         """
         today = datetime.now().astimezone().strftime("%A, %Y-%m-%d")
         prompt = REPORT_PROMPT.format(today=today, request=request, conversation=conversation or "(none)")
-        # La librería exige mappings en los mensajes y herramientas: solo en este punto.
-        messages: list[object] = [{"role": "user", "content": prompt}]
-        tools: list[object] = [
-            {"type": "web_search_20260209", "name": "web_search", "max_uses": MAX_SEARCHES},
-            {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": MAX_FETCHES},
+        messages = [ApiMessage(role="user", content=prompt)]
+        tools = [
+            ServerTool(type="web_search_20260209", name="web_search", max_uses=MAX_SEARCHES).api(),
+            ServerTool(type="web_fetch_20260209", name="web_fetch", max_uses=MAX_FETCHES).api(),
         ]
 
         final = None
@@ -211,11 +187,11 @@ class ReportService:
             async with self.client.beta.messages.stream(
                 model=REPORT_MODEL,
                 max_tokens=MAX_OUTPUT_TOKENS,
-                output_config={"effort": EFFORT},
+                output_config=OutputConfig(effort=EFFORT).api(),
                 betas=[FALLBACK_BETA],
                 fallbacks="default",
                 tools=tools,
-                messages=messages,
+                messages=[message.api() for message in messages],
             ) as stream:
                 final = await stream.get_final_message()
             if self.usage:
@@ -223,7 +199,7 @@ class ReportService:
             if final.stop_reason != "pause_turn":
                 break
             # Sin mensaje nuevo: la API ve la herramienta pendiente y sigue donde se quedó.
-            messages.append({"role": "assistant", "content": final.content})
+            messages.append(ApiMessage(role="assistant", content=final.content))
 
         if final is None or final.stop_reason == "refusal":
             raise RuntimeError(f"Report declined: {final.stop_details if final else None}")
@@ -261,101 +237,6 @@ class ReportService:
                 if url and url.startswith(("https://", "http://")) and url not in sources:
                     sources.append(url)
         return ReportDraft(subject=subject, markdown=text, sources=sources)
-
-    async def _draw_diagrams(self, body: str) -> tuple[list[ReportDiagram], str]:
-        """Dibuja cada diagrama Mermaid y lo cambia por su imagen.
-
-        Si un diagrama no se puede dibujar, se deja su texto: el reporte sale igual.
-
-        Args:
-            body: Reporte en Markdown.
-
-        Returns:
-            Las imágenes y el Markdown que ya las muestra.
-        """
-        diagrams: list[ReportDiagram] = []
-        parts: list[str] = []
-        position = 0
-        for match in MERMAID_BLOCK.finditer(body):
-            parts.append(body[position : match.start()])
-            position = match.end()
-            png = await self._draw(match.group(1)) if self.can_draw_diagrams else None
-            if png is None:
-                parts.append(f"_(Diagrama sin dibujar)_\n\n```\n{match.group(1)}```")
-                continue
-            content_id = make_msgid(domain="nova.local")
-            diagrams.append(ReportDiagram(content_id=content_id, png=png))
-            parts.append(f'\n<img src="cid:{content_id[1:-1]}" alt="Diagrama" style="max-width:100%;">\n')
-        parts.append(body[position:])
-        return diagrams, "".join(parts)
-
-    async def _draw(self, source: str) -> bytes | None:
-        """Dibuja un diagrama; si Mermaid lo rechaza, lo corrige una vez y lo intenta de nuevo.
-
-        Args:
-            source: Texto del diagrama.
-
-        Returns:
-            La imagen, o `None` si no se pudo.
-        """
-        png, error = await self._render(source)
-        if png is not None or not error:
-            return png
-        try:
-            response = await self.client.messages.create(
-                model=REPAIR_MODEL,
-                max_tokens=REPAIR_MAX_TOKENS,
-                output_config={"effort": "low"},
-                messages=[{"role": "user", "content": REPAIR_PROMPT.format(error=error, source=source)}],
-            )
-        except Exception:
-            traceback.print_exc()
-            return None
-        if self.usage:
-            self.usage.record_claude("report", claude_usage(response.usage), REPAIR_MODEL)
-        fixed = "".join(block.text for block in response.content if block.type == "text").strip()
-        fixed = CODE_FENCE.sub("", fixed).strip()
-        if not fixed:
-            return None
-        png, _ = await self._render(fixed + "\n")
-        print(f"[Report] diagram repaired: {png is not None}", flush=True)
-        return png
-
-    @staticmethod
-    async def _render(source: str) -> tuple[bytes | None, str]:
-        """Dibuja un diagrama Mermaid en PNG con mermaid-cli, dentro de la Mac.
-
-        Args:
-            source: Texto del diagrama.
-
-        Returns:
-            La imagen, o `None` si falló, y el error de Mermaid si lo hubo.
-        """
-        with tempfile.TemporaryDirectory(prefix="nova-diagram-") as folder:
-            source_path = Path(folder) / "diagram.mmd"
-            image_path = Path(folder) / "diagram.png"
-            source_path.write_text(source, encoding="utf-8")
-            process = await asyncio.create_subprocess_exec(
-                str(MERMAID_CLI),
-                "--input", str(source_path),
-                "--output", str(image_path),
-                "--backgroundColor", "white",
-                "--scale", "2",
-                "--quiet",
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            try:
-                _, errors = await asyncio.wait_for(process.communicate(), MERMAID_TIMEOUT_SECONDS)
-            except TimeoutError:
-                process.kill()
-                print("[Report] diagram timed out", flush=True)
-                return None, ""
-            if process.returncode != 0 or not image_path.exists():
-                error = errors.decode(errors="replace")[:600]
-                print(f"[Report] diagram failed: {error[:200]}", flush=True)
-                return None, error
-            return image_path.read_bytes(), ""
 
     def _compose(self, draft: ReportDraft, body: str, diagrams: list[ReportDiagram]) -> EmailMessage:
         """Arma el correo: HTML con los diagramas dentro, texto plano y el Markdown adjunto.

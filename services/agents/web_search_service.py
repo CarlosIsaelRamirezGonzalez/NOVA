@@ -6,6 +6,7 @@ from datetime import datetime
 
 from anthropic import AsyncAnthropic
 
+from services.agents.claude_api import ApiMessage, ServerTool, Thinking
 from services.agents.llms_service import claude_usage
 from services.context.usage_service import UsageService
 from services.schemas import WebSearchResult
@@ -58,29 +59,22 @@ class WebSearchService:
         """
         today = datetime.now().astimezone().strftime("%A, %Y-%m-%d")
         prompt = SEARCH_PROMPT.format(today=today, query=query)
-        # La librería exige mappings en los mensajes y herramientas: solo en este punto.
-        messages: list[object] = [{"role": "user", "content": prompt}]
+        messages = [ApiMessage(role="user", content=prompt)]
 
         try:
             for _ in range(MAX_CONTINUATIONS + 1):
                 response = await self.client.messages.create(
                     model=SEARCH_MODEL,
                     max_tokens=MAX_OUTPUT_TOKENS,
-                    thinking={"type": "disabled"},
-                    tools=[
-                        {
-                            "type": "web_search_20250305",
-                            "name": "web_search",
-                            "max_uses": MAX_SEARCHES,
-                        }
-                    ],
-                    messages=messages,
+                    thinking=Thinking(type="disabled").api(),
+                    tools=[ServerTool(type="web_search_20250305", name="web_search", max_uses=MAX_SEARCHES).api()],
+                    messages=[message.api() for message in messages],
                 )
                 if self.usage:
                     self.usage.record_claude("search", claude_usage(response.usage))
                 if response.stop_reason != "pause_turn":
                     return self._parse(response.content)
-                messages.append({"role": "assistant", "content": response.content})
+                messages.append(ApiMessage(role="assistant", content=response.content))
             print("[Search] gave up after too many pauses", flush=True)
         except Exception:
             traceback.print_exc()

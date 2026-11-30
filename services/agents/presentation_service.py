@@ -10,7 +10,7 @@ from aiohttp import ClientSession
 
 from services.agents.llms_service import LLMService
 from services.agents.presentation_outline import SLIDES
-from services.desktop import mac_desktop
+from services.desktop import keynote
 from services.schemas import ChatMessage, ChatRequest
 from services.voice.tts_service import TTSService
 
@@ -108,7 +108,7 @@ class PresentationService:
         # La primera diapositiva se escribe mientras Keynote abre el archivo, para no perder tiempo.
         upcoming = asyncio.create_task(self._prepare(session, 0, spoken))
         try:
-            can_advance = await asyncio.to_thread(mac_desktop.start_slideshow, self.deck)
+            can_advance = await asyncio.to_thread(keynote.start_slideshow, self.deck)
             for index in range(len(SLIDES)):
                 text, audio = await upcoming
                 spoken.append(text)
@@ -116,7 +116,7 @@ class PresentationService:
                     upcoming = asyncio.create_task(self._prepare(session, index + 1, list(spoken)))
                 await asyncio.sleep(max(0.0, quiet_at - time.monotonic()))
                 if index and can_advance:
-                    can_advance = await asyncio.to_thread(mac_desktop.next_slide)
+                    can_advance = await asyncio.to_thread(keynote.next_slide)
                 await on_token(f"{text}\n\n")
                 if audio:
                     await on_audio(audio)

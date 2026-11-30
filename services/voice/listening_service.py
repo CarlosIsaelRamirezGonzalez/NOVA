@@ -6,10 +6,10 @@ audio de cada petición se entrega junto con el texto, en memoria, para saber qu
 
 import json
 import queue
-import re
 import threading
 import traceback
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -17,6 +17,14 @@ import numpy as np
 import sounddevice
 import vosk
 from pywhispercpp.model import Model as WhisperModel
+
+from services.schemas import VoskResult, VoskWord
+from services.voice.transcript import (
+    CLEAR_WAKE_IN_TEXT,
+    WHISPER_HINT,
+    is_phantom,
+    remove_wake_phrase,
+)
 
 if TYPE_CHECKING:
     from services.voice.sound_event_service import SoundEventService
@@ -48,57 +56,11 @@ NOISE_MARGIN = 3.0
 MIN_SPEECH_LEVEL = 300.0
 NOISE_ADAPTATION = 0.05
 
-# Whisper reconoce mejor el nombre si se lo anticipan.
-# Con las órdenes de ejemplo, Whisper deja de confundirlas: sin ellas, "muévete" salía "muy bien".
-# "Mira" no va: una vez lo inventó donde no se dijo, y encendería la cámara sin que lo pida.
-WHISPER_HINT = (
-    "Conversación con Nova, una asistente mexicana. Frases comunes: Nova, ya vete. Ya es todo. "
-    "Adiós. Nos vemos. Muévete. Quédate quieta. Desaparece."
-)
-# Whisper inventa estas frases cuando en realidad no se dijo nada.
-PHANTOM_PHRASES = ("gracias por ver", "suscríbete", "subtítulos", "amara.org", "[música]", "(música)")
-# Whisper escribe "Nova" de varias formas; se quita la frase del inicio para quedarse con la petición.
-WAKE_IN_TEXT = re.compile(
-    r"^\W*(?:(?:oye|hoy|y)\b[\s,]*(?:es\s+|en\s+)?)?(?:no\s?va|nueva|nova)\b[\s.,:;!?¡¿-]*",
-    re.IGNORECASE,
-)
-# En plena conversación solo se quita si es claro: "hoy no va a llover" es una frase normal.
-CLEAR_WAKE_IN_TEXT = re.compile(r"^\W*(?:oye\b[\s,]*)?nova\b[\s.,:;!?¡¿-]*", re.IGNORECASE)
 
 ListenState = Literal["off", "loading", "waiting", "hearing", "conversing", "transcribing", "error"]
 StateHandler = Callable[[ListenState], None]
 TextHandler = Callable[[str, np.ndarray], None]
 WakeHandler = Callable[[], None]
-
-
-def is_phantom(text: str) -> bool:
-    """Reconoce una transcripción vacía o inventada a partir de silencio o ruido.
-
-    Args:
-        text: Texto transcrito.
-
-    Returns:
-        Si hay que descartarla, para no gastar un turno en algo que no se dijo.
-    """
-    clean = text.strip().lower()
-    has_letters = any(character.isalpha() for character in clean)
-    return not has_letters or any(phrase in clean for phrase in PHANTOM_PHRASES)
-
-
-def remove_wake_phrase(text: str) -> str | None:
-    """Quita "Oye Nova" del inicio de una transcripción.
-
-    Args:
-        text: Lo que transcribió Whisper.
-
-    Returns:
-        La petición, o `None` si en realidad decía "oye, no va a...", que Vosk confunde con la frase.
-    """
-    match = WAKE_IN_TEXT.match(text)
-    if not match:
-        return text.strip()
-    rest = text[match.end() :]
-    return None if rest.lower().startswith("a ") else rest.strip()
 
 
 class ListeningService:
@@ -271,7 +233,7 @@ class ListeningService:
                 self.recognizer = None
             return
 
-        words = json.loads(self.recognizer.Result()).get("result", [])
+        words = VoskResult.model_validate_json(self.recognizer.Result()).result
         wake_end = self._wake_end(words)
         heard = bytes(self.stream_audio)
         self.recognizer = None
@@ -288,7 +250,7 @@ class ListeningService:
             self.on_wake()
 
     @staticmethod
-    def _wake_end(words: list[object]) -> float | None:
+    def _wake_end(words: list[VoskWord]) -> float | None:
         """Busca la frase entre las palabras reconocidas.
 
         Args:
@@ -298,15 +260,15 @@ class ListeningService:
             El segundo en que termina la frase, o `None` si no se dijo.
         """
         # Solo el nombre, al inicio de lo que se dijo: "la bossa nova" no la llama.
-        if words and words[0]["word"] == "nova" and words[0]["conf"] >= MIN_NAME_CONFIDENCE:
-            return words[0]["end"]
+        if words and words[0].word == "nova" and words[0].conf >= MIN_NAME_CONFIDENCE:
+            return words[0].end
 
-        for first, second in zip(words, words[1:]):
-            is_phrase = first["word"] == "oye" and second["word"] == "nova"
-            is_sure = min(first["conf"], second["conf"]) >= MIN_WORD_CONFIDENCE
-            is_together = second["start"] - first["end"] < MAX_GAP_BETWEEN_WORDS_SECONDS
+        for first, second in pairwise(words):
+            is_phrase = first.word == "oye" and second.word == "nova"
+            is_sure = min(first.conf, second.conf) >= MIN_WORD_CONFIDENCE
+            is_together = second.start - first.end < MAX_GAP_BETWEEN_WORDS_SECONDS
             if is_phrase and is_sure and is_together:
-                return second["end"]
+                return second.end
         return None
 
     def _is_speech(self, pcm: bytes) -> bool:

@@ -56,16 +56,7 @@ instruction or on screen. Use a single paragraph with no line breaks.
 If you can't see a place to type this, leave text empty and set problem to "no_field".
 """
 DRAFT_INSTRUCTION = "Carlos's instruction: {instructions}"
-DRAFT_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "existing_draft": {"type": "string"},
-        "text": {"type": "string"},
-        "problem": {"type": "string", "enum": ["none", "no_field"]},
-    },
-    "required": ["existing_draft", "text", "problem"],
-    "additionalProperties": False,
-}
+DRAFT_SCHEMA = WritingDraft.model_json_schema()
 
 
 def clean_draft(text: str) -> str:

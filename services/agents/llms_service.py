@@ -5,6 +5,18 @@ from collections.abc import AsyncIterator
 from anthropic import AsyncAnthropic
 from pydantic import ValidationError
 
+from services.agents.claude_api import (
+    ApiMessage,
+    ApiModel,
+    CacheControl,
+    ImageBlock,
+    OutputConfig,
+    OutputFormat,
+    TextBlock,
+    Thinking,
+    ToolSpec,
+    image_block,
+)
 from services.chunk.name_filter import strip_name
 from services.context.usage_service import UsageService
 from services.schemas import (
@@ -34,7 +46,7 @@ LEARN_FACE_TOOL_NAME = "learn_my_face"
 EMAIL_TOOL_NAME = "email_report"
 BROWSE_TOOL_NAME = "use_browser"
 # En una conversación en vivo importa empezar a hablar pronto: razonar costaba varios segundos.
-NO_THINKING = {"type": "disabled"}
+NO_THINKING = Thinking(type="disabled")
 EFFORT = "low"
 # Si Claude no responde, Nova lo dice en vez de quedarse callada.
 REFUSAL_REPLY = "No puedo seguir con eso, pero dime en qué más te ayudo."
@@ -54,28 +66,22 @@ def _note(text: str) -> str:
     return f"<system_note>\n{safe_text}\n</system_note>"
 
 
-def _content_block(part: TextPart | ImagePart) -> object:
+def _content_block(part: TextPart | ImagePart) -> TextBlock | ImageBlock:
     """Convierte una parte de un mensaje al formato de la API.
 
     Args:
         part: Texto o imagen.
 
     Returns:
-        El bloque de contenido; la librería exige un mapping, solo en este punto.
+        El bloque de contenido.
     """
     if isinstance(part, TextPart):
-        return {"type": "text", "text": part.text}
-
+        return TextBlock(text=part.text)
     # Las fotos llegan como data URL: `data:image/jpeg;base64,...`.
-    header, _, data = part.image_url.url.partition(",")
-    media_type = header.removeprefix("data:").removesuffix(";base64")
-    return {
-        "type": "image",
-        "source": {"type": "base64", "media_type": media_type, "data": data},
-    }
+    return image_block(part.image_url.url)
 
 
-def _api_messages(messages: list[ChatMessage]) -> list[object]:
+def _api_messages(messages: list[ChatMessage]) -> list[ApiMessage]:
     """Convierte el historial al formato de la API.
 
     Las notas de sistema pueden ir en cualquier parte del historial de Nova, pero la API solo las
@@ -87,10 +93,10 @@ def _api_messages(messages: list[ChatMessage]) -> list[object]:
     Returns:
         Los mensajes para la API.
     """
-    converted: list[object] = []
+    converted: list[ApiMessage] = []
     for message in messages:
         if isinstance(message.content, list):
-            content: object = [_content_block(part) for part in message.content]
+            content: str | list[TextBlock | ImageBlock] = [_content_block(part) for part in message.content]
         elif message.role == "system":
             content = _note(message.content)
         elif message.content.strip():
@@ -103,52 +109,56 @@ def _api_messages(messages: list[ChatMessage]) -> list[object]:
 
         # La conversación debe empezar con un mensaje de usuario, aunque el recorte deje otra cosa.
         if not converted and role == "assistant":
-            converted.append({"role": "user", "content": CONTINUATION_NOTE})
-        converted.append({"role": role, "content": content})
+            converted.append(ApiMessage(role="user", content=CONTINUATION_NOTE))
+        converted.append(ApiMessage(role=role, content=content))
     return converted
 
 
-def _api_params(request: ChatRequest) -> object:
+class ChatParams(ApiModel):
+    """Una llamada de conversación a Claude.
+
+    Attributes:
+        model: Modelo que responde.
+        max_tokens: Límite de la respuesta.
+        thinking: Sin razonar antes de responder.
+        output_config: Esfuerzo y, si se pide, el esquema JSON de la respuesta.
+        system: El prompt de sistema, en caché.
+        messages: La conversación.
+        tools: Herramientas que puede pedir, si las hay.
+    """
+
+    model: str
+    max_tokens: int = MAX_OUTPUT_TOKENS
+    thinking: Thinking = NO_THINKING
+    output_config: OutputConfig
+    system: list[TextBlock]
+    messages: list[ApiMessage]
+    tools: list[ToolSpec] | None = None
+
+
+def _api_params(request: ChatRequest) -> ChatParams:
     """Construye los parámetros de una llamada a la API.
 
     Args:
         request: Petición de Nova; su primer mensaje es el prompt de sistema.
 
     Returns:
-        Los parámetros; la librería exige un mapping, solo en este punto.
+        Los parámetros; se convierten al formato de la librería con `api()`.
     """
     system_prompt, *messages = request.messages
-    params = {
-        "model": request.model,
-        "max_tokens": MAX_OUTPUT_TOKENS,
-        "thinking": NO_THINKING,
-        "output_config": {"effort": EFFORT},
+    output_format = None if request.output_schema is None else OutputFormat(json_schema=request.output_schema)
+    tools = [
+        ToolSpec(name=tool.name, description=tool.description, input_schema=tool.parameters, eager_input_streaming=True)
+        for tool in request.tools or []
+    ]
+    return ChatParams(
+        model=request.model,
+        output_config=OutputConfig(effort=EFFORT, format=output_format),
         # El prompt no cambia entre turnos: en caché cuesta mucho menos.
-        "system": [
-            {
-                "type": "text",
-                "text": system_prompt.content,
-                "cache_control": {"type": "ephemeral"},
-            }
-        ],
-        "messages": _api_messages(messages),
-    }
-    if request.output_schema is not None:
-        params["output_config"]["format"] = {
-            "type": "json_schema",
-            "schema": request.output_schema,
-        }
-    if request.tools:
-        params["tools"] = [
-            {
-                "name": tool.name,
-                "description": tool.description,
-                "input_schema": tool.parameters,
-                "eager_input_streaming": True,
-            }
-            for tool in request.tools
-        ]
-    return params
+        system=[TextBlock(text=system_prompt.content, cache_control=CacheControl())],
+        messages=_api_messages(messages),
+        tools=tools or None,
+    )
 
 
 def claude_usage(usage: object) -> ClaudeUsage:
@@ -197,7 +207,7 @@ class LLMService:
         """
         tool_name = ""
         tool_arguments = ""
-        async with self.client.messages.stream(**_api_params(request)) as stream:
+        async with self.client.messages.stream(**_api_params(request).api()) as stream:
             # Se registra aunque yo la interrumpa: lo ya generado también se cobra.
             try:
                 async for event in stream:
@@ -247,7 +257,7 @@ class LLMService:
         Raises:
             RuntimeError: Si Claude no devolvió texto.
         """
-        response = await self.client.messages.create(**_api_params(request))
+        response = await self.client.messages.create(**_api_params(request).api())
         if self.usage:
             self.usage.record_claude(request.purpose, claude_usage(response.usage))
         text = "".join(block.text for block in response.content if block.type == "text")

@@ -17,6 +17,21 @@ from datetime import datetime
 from anthropic import AsyncAnthropic
 from pydantic import BaseModel, ValidationError
 
+from services.agents.claude_api import (
+    ApiMessage,
+    Base64Source,
+    CacheControl,
+    ClearToolUses,
+    ContextManagement,
+    ImageBlock,
+    KeepToolUses,
+    OutputConfig,
+    TextBlock,
+    Thinking,
+    TokenTrigger,
+    ToolResultBlock,
+    ToolSpec,
+)
 from services.agents.llms_service import claude_usage
 from services.context.usage_service import UsageService
 from services.schemas import (
@@ -39,19 +54,13 @@ MAX_OUTPUT_TOKENS = 4000
 EFFORT = "medium"
 # Sonnet 5.5 no acepta apagar el razonamiento con "disabled": esto es lo mínimo. Las notas que
 # escribe entre herramientas llegan como bloques de razonamiento firmados con todo lo anterior.
-NO_THINKING = {"type": "between_tools"}
+NO_THINKING = Thinking(type="between_tools")
 # Por esa firma, el historial no se toca nunca: antes se recortaban aquí las páginas viejas y la API
 # respondía 400. Ahora las borra el servidor, que sí puede hacerlo sin romper la firma.
 CONTEXT_EDITING_BETA = "context-management-2025-06-27"
-CONTEXT_EDITING = {
-    "edits": [
-        {
-            "type": "clear_tool_uses_20250919",
-            "trigger": {"type": "input_tokens", "value": 30000},
-            "keep": {"type": "tool_uses", "value": 2},
-        }
-    ]
-}
+CONTEXT_EDITING = ContextManagement(
+    edits=[ClearToolUses(trigger=TokenTrigger(value=30000), keep=KeepToolUses(value=2))]
+)
 # Preparar algo completo (guía, carrito, grupo y notas) toma unos 20 pasos.
 MAX_STEPS = 40
 # Vercel cierra la función a los 5 minutos: la tarea termina antes, aunque quede a medias.
@@ -196,23 +205,19 @@ BROWSER_TOOLS = (
 )
 
 
-def _api_tools() -> list[object]:
+def _api_tools() -> list[ToolSpec]:
     """Describe las herramientas en el formato de la API.
 
     Returns:
-        Las herramientas; la librería exige mappings, solo en este punto.
+        Las herramientas.
     """
     return [
-        {
-            "name": tool.name,
-            "description": tool.description,
-            "input_schema": tool.arguments.model_json_schema(),
-        }
+        ToolSpec(name=tool.name, description=tool.description, input_schema=tool.arguments.model_json_schema())
         for tool in BROWSER_TOOLS
     ]
 
 
-def _observation_blocks(result: BrowserResultRequest) -> list[object]:
+def _observation_blocks(result: BrowserResultRequest) -> list[TextBlock | ImageBlock]:
     """Convierte lo que respondió la extensión en el contenido de un resultado de herramienta.
 
     Args:
@@ -221,13 +226,11 @@ def _observation_blocks(result: BrowserResultRequest) -> list[object]:
     Returns:
         Texto y, si hubo captura, la imagen.
     """
-    blocks: list[object] = []
+    blocks: list[TextBlock | ImageBlock] = []
     if result.screenshot:
         data = result.screenshot.partition(",")[2]
-        blocks.append(
-            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
-        )
-    blocks.append({"type": "text", "text": result.text or ("Done." if result.ok else "Failed.")})
+        blocks.append(ImageBlock(source=Base64Source(media_type="image/jpeg", data=data)))
+    blocks.append(TextBlock(text=result.text or ("Done." if result.ok else "Failed.")))
     return blocks
 
 
@@ -279,25 +282,22 @@ class BrowserAgent:
             Cómo terminó y un resumen para Nova.
         """
         today = datetime.now().astimezone().strftime("%A, %Y-%m-%d")
-        # La librería exige mappings en los mensajes: solo en este punto.
-        messages: list[object] = [
-            {"role": "user", "content": BROWSER_PROMPT.format(today=today, task=task)}
-        ]
-        tools = _api_tools()
+        messages = [ApiMessage(role="user", content=BROWSER_PROMPT.format(today=today, task=task))]
+        tools = [tool.api() for tool in _api_tools()]
         last_text = ""
 
         for step in range(MAX_STEPS):
             response = await self.client.beta.messages.create(
                 model=BROWSER_MODEL,
                 max_tokens=MAX_OUTPUT_TOKENS,
-                thinking=NO_THINKING,
-                output_config={"effort": EFFORT},
+                thinking=NO_THINKING.api(),
+                output_config=OutputConfig(effort=EFFORT).api(),
                 betas=[CONTEXT_EDITING_BETA],
-                context_management=CONTEXT_EDITING,
+                context_management=CONTEXT_EDITING.api(),
                 # El historial solo crece, así que cada paso relee lo anterior desde el caché.
-                cache_control={"type": "ephemeral"},
+                cache_control=CacheControl().api(),
                 tools=tools,
-                messages=messages,
+                messages=[message.api() for message in messages],
             )
             if self.usage:
                 self.usage.record_claude("browser", claude_usage(response.usage), response.model)
@@ -311,14 +311,15 @@ class BrowserAgent:
                 print(f"[Browser] done in {step + 1} steps", flush=True)
                 return BrowseResult(status="done", summary=text or NO_SUMMARY)
 
-            messages.append({"role": "assistant", "content": response.content})
+            # Lo que devolvió Claude se reenvía sin tocar: lleva su razonamiento firmado.
+            messages.append(ApiMessage(role="assistant", content=response.content))
             results = [await self._act(tool_use, execute) for tool_use in tool_uses]
-            messages.append({"role": "user", "content": results})
+            messages.append(ApiMessage(role="user", content=results))
 
         return BrowseResult(status="incomplete", summary=last_text or NO_SUMMARY)
 
     @staticmethod
-    async def _act(tool_use: object, execute: BrowserExecutor) -> object:
+    async def _act(tool_use: object, execute: BrowserExecutor) -> ToolResultBlock:
         """Ejecuta una herramienta en la extensión.
 
         Args:
@@ -329,20 +330,10 @@ class BrowserAgent:
             El bloque `tool_result` para la siguiente llamada.
         """
         try:
-            action = BrowserAction.model_validate({"name": tool_use.name, **tool_use.input})
-        except ValidationError:
-            return {
-                "type": "tool_result",
-                "tool_use_id": tool_use.id,
-                "content": "Invalid arguments for this tool.",
-                "is_error": True,
-            }
+            action = BrowserAction(name=tool_use.name, **tool_use.input)
+        except (ValidationError, TypeError):
+            return ToolResultBlock(tool_use_id=tool_use.id, content="Invalid arguments for this tool.", is_error=True)
 
         result = await execute(action)
         print(f"[Browser] {action.name}: {'ok' if result.ok else 'failed'}", flush=True)
-        return {
-            "type": "tool_result",
-            "tool_use_id": tool_use.id,
-            "content": _observation_blocks(result),
-            "is_error": not result.ok,
-        }
+        return ToolResultBlock(tool_use_id=tool_use.id, content=_observation_blocks(result), is_error=not result.ok)

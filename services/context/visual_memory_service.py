@@ -11,10 +11,10 @@ from services.context.memory_store import MemoryStore
 from services.schemas import (
     ChatMessage,
     ChatRequest,
+    FaceCheck,
     ImagePart,
     ImageUrl,
     TextPart,
-    FaceCheck,
     VisualObservation,
     VisualProfileEvent,
     VisualRecord,

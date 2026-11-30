@@ -1,6 +1,7 @@
 """Separación de las etiquetas que el modelo incluye en sus respuestas."""
 
 import re
+from collections.abc import Callable
 from typing import get_args
 
 from services.schemas import Emotion, EmotionBlend, EmotionComponent, FilteredText
@@ -60,6 +61,78 @@ def parse_blend(body: str) -> EmotionBlend | None:
     return blend if recognized else None
 
 
+def _keep_search(result: FilteredText, match: re.Match[str]) -> None:
+    """Anota qué buscar; si ya pidió una búsqueda en esta respuesta, se queda la primera.
+
+    Args:
+        result: Resultado que se está construyendo.
+        match: La etiqueta encontrada.
+    """
+    result.search_query = result.search_query or match.group(1)
+
+
+def _keep_learn_face(result: FilteredText, _match: re.Match[str]) -> None:
+    """Anota que pidió aprender mi cara.
+
+    Args:
+        result: Resultado que se está construyendo.
+        _match: La etiqueta encontrada; no lleva contenido.
+    """
+    result.learn_face_requested = True
+
+
+def _keep_move(result: FilteredText, match: re.Match[str]) -> None:
+    """Anota a dónde moverse; se queda el primer lugar que pidió.
+
+    Args:
+        result: Resultado que se está construyendo.
+        match: La etiqueta encontrada.
+    """
+    result.move_place = result.move_place or match.group(1).lower()
+
+
+def _keep_write(result: FilteredText, match: re.Match[str]) -> None:
+    """Anota qué escribir en la app al frente.
+
+    Args:
+        result: Resultado que se está construyendo.
+        match: La etiqueta encontrada.
+    """
+    result.write_instructions = result.write_instructions or match.group(1)
+
+
+def _keep_email(result: FilteredText, match: re.Match[str]) -> None:
+    """Anota qué reporte mandar por correo.
+
+    Args:
+        result: Resultado que se está construyendo.
+        match: La etiqueta encontrada.
+    """
+    result.email_request = result.email_request or match.group(1)
+
+
+def _keep_browse(result: FilteredText, match: re.Match[str]) -> None:
+    """Anota qué hacer en el navegador.
+
+    Args:
+        result: Resultado que se está construyendo.
+        match: La etiqueta encontrada.
+    """
+    result.browse_task = result.browse_task or match.group(1)
+
+
+# Las etiquetas de herramientas, en el orden en que se revisan. La búsqueda va primero porque su
+# formato también podría leerse como una emoción.
+TOOL_TAGS: tuple[tuple[re.Pattern[str], Callable[[FilteredText, re.Match[str]], None]], ...] = (
+    (SEARCH_PATTERN, _keep_search),
+    (LEARN_FACE_PATTERN, _keep_learn_face),
+    (MOVE_PATTERN, _keep_move),
+    (WRITE_PATTERN, _keep_write),
+    (EMAIL_PATTERN, _keep_email),
+    (BROWSE_PATTERN, _keep_browse),
+)
+
+
 def strip_tags(text: str) -> str:
     """Quita las etiquetas de un texto ya completo, por ejemplo para mostrarlo en el historial.
 
@@ -107,41 +180,8 @@ class EmotionTagFilter:
             result.text += self.pending[:start]
             self.pending = self.pending[start:]
 
-            # Búsqueda: su contenido es texto libre, no una lista de emociones.
-            search = SEARCH_PATTERN.match(self.pending)
-            if search:
-                result.search_query = result.search_query or search.group(1)
-                self.pending = self.pending[search.end() :]
-                continue
-
-            learn_face = LEARN_FACE_PATTERN.match(self.pending)
-            if learn_face:
-                result.learn_face_requested = True
-                self.pending = self.pending[learn_face.end() :]
-                continue
-
-            move = MOVE_PATTERN.match(self.pending)
-            if move:
-                result.move_place = result.move_place or move.group(1).lower()
-                self.pending = self.pending[move.end() :]
-                continue
-
-            write = WRITE_PATTERN.match(self.pending)
-            if write:
-                result.write_instructions = result.write_instructions or write.group(1)
-                self.pending = self.pending[write.end() :]
-                continue
-
-            email = EMAIL_PATTERN.match(self.pending)
-            if email:
-                result.email_request = result.email_request or email.group(1)
-                self.pending = self.pending[email.end() :]
-                continue
-
-            browse = BROWSE_PATTERN.match(self.pending)
-            if browse:
-                result.browse_task = result.browse_task or browse.group(1)
-                self.pending = self.pending[browse.end() :]
+            # Las herramientas llevan texto libre, no una lista de emociones.
+            if self._take_tool_tag(result):
                 continue
 
             match = TAG_PATTERN.match(self.pending)
@@ -162,6 +202,23 @@ class EmotionTagFilter:
             break
 
         return result
+
+    def _take_tool_tag(self, result: FilteredText) -> bool:
+        """Si lo pendiente empieza con la etiqueta de una herramienta, la anota y la retira.
+
+        Args:
+            result: Resultado que se está construyendo.
+
+        Returns:
+            Si había una.
+        """
+        for pattern, keep in TOOL_TAGS:
+            match = pattern.match(self.pending)
+            if match:
+                keep(result, match)
+                self.pending = self.pending[match.end() :]
+                return True
+        return False
 
     @staticmethod
     def _apply_tag(body: str, result: FilteredText) -> None:
