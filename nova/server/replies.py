@@ -7,6 +7,23 @@ identificador para reconocer la suya entre lo que llegue.
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
+
+class PendingReply(BaseModel):
+    """Una petición que espera su respuesta.
+
+    Attributes:
+        request_id: Identificador que trae la respuesta.
+        future: Se cumple cuando llega.
+    """
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    request_id: str
+    future: asyncio.Future[Any]
 
 
 class PendingReplies[T]:
@@ -14,7 +31,7 @@ class PendingReplies[T]:
 
     def __init__(self) -> None:
         """Empieza sin peticiones pendientes."""
-        self.waiting: dict[str, asyncio.Future[T]] = {}
+        self.waiting: list[PendingReply] = []
 
     @staticmethod
     def new_id() -> str:
@@ -39,13 +56,13 @@ class PendingReplies[T]:
         Raises:
             TimeoutError: Si no respondió a tiempo.
         """
-        pending: asyncio.Future[T] = asyncio.get_running_loop().create_future()
-        self.waiting[request_id] = pending
+        pending = PendingReply(request_id=request_id, future=asyncio.get_running_loop().create_future())
+        self.waiting.append(pending)
         try:
             await send()
-            return await asyncio.wait_for(pending, timeout)
+            return await asyncio.wait_for(pending.future, timeout)
         finally:
-            self.waiting.pop(request_id, None)
+            self.waiting.remove(pending)
 
     def resolve(self, request_id: str, value: T) -> None:
         """Entrega una respuesta a la petición que la espera.
@@ -54,6 +71,6 @@ class PendingReplies[T]:
             request_id: Identificador que trae la respuesta.
             value: La respuesta; se ignora si nadie la espera, por ejemplo si ya venció.
         """
-        pending = self.waiting.get(request_id)
-        if pending and not pending.done():
-            pending.set_result(value)
+        pending = next((item for item in self.waiting if item.request_id == request_id), None)
+        if pending and not pending.future.done():
+            pending.future.set_result(value)

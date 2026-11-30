@@ -6,14 +6,20 @@ servidor se reorganice por dentro.
 """
 
 import asyncio
-import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from config import Config
-from services.schemas import ChatRequest, ServerFeatures, VoiceQuota
+from server import NovaServer
+from services.schemas import (
+    ChatRequest,
+    ExtractionResult,
+    ForgetDecision,
+    ServerFeatures,
+    VoiceQuota,
+)
 
 # Ninguna espera de una prueba debería tardar más que esto.
 WAIT_SECONDS = 3.0
@@ -59,6 +65,7 @@ class FakeClaude:
         """Empieza sin guion."""
         self.replies: list[list[str | Hold | Exception]] = []
         self.requests: list[ChatRequest] = []
+        self.completions: list[ChatRequest] = []
 
     def script(self, *parts: str | Hold | Exception) -> None:
         """Agrega la siguiente respuesta.
@@ -94,15 +101,18 @@ class FakeClaude:
             yield part
 
     async def complete(self, request: ChatRequest) -> str:
-        """Responde las llamadas de fondo, como extraer recuerdos, sin guardar nada.
+        """Responde las llamadas de fondo con el formato que piden, sin guardar ni borrar nada.
 
         Args:
-            request: Petición de fondo.
+            request: Petición de fondo, con el esquema que espera de vuelta.
 
         Returns:
-            Una respuesta válida y vacía.
+            Una respuesta válida y vacía para ese esquema.
         """
-        return json.dumps({"memories": []})
+        self.completions.append(request)
+        if request.output_schema == ForgetDecision.model_json_schema():
+            return ForgetDecision(memory_ids=[], search_terms=[]).model_dump_json()
+        return ExtractionResult(memories=[]).model_dump_json()
 
 
 class FakeVoice:
@@ -250,33 +260,116 @@ async def wait_until(condition: Callable[[], bool], what: str) -> None:
         await asyncio.sleep(0.01)
 
 
-def make_config(tmp_path: Path, **overrides: object) -> Config:
-    """Configuración aislada: memoria temporal, sin nube, sin correo y sin leer el `.env`.
+def make_config(tmp_path: Path, gmail_address: str = "", gmail_app_password: str = "") -> Config:
+    """Configuración aislada: memoria temporal, sin nube y sin leer el `.env`.
 
     Args:
         tmp_path: Carpeta temporal de la prueba.
-        overrides: Valores que cambian para esta prueba.
+        gmail_address: Cuenta de correo, para probar los reportes; vacía, no hay reportes.
+        gmail_app_password: Su contraseña de aplicación.
 
     Returns:
         La configuración.
     """
-    values: dict[str, object] = {
-        "anthropic_api_key": "test-key",
-        "elevenlabs_api_key": "test-key",
-        "turso_database_url": "",
-        "turso_auth_token": "",
-        "memory_path": tmp_path / "nova.db",
-        "synced_memory_path": tmp_path / "nova_synced.db",
-        "vector_path": tmp_path / "qdrant",
-        "vault_path": tmp_path / "obsidian",
-        "gmail_address": "",
-        "gmail_app_password": "",
-        "nova_voice_gate": False,
-        "nova_ambient_camera": False,
-    }
-    values.update(overrides)
-    return Config(_env_file=None, **values)
+    return Config(
+        _env_file=None,
+        anthropic_api_key="test-key",
+        elevenlabs_api_key="test-key",
+        turso_database_url="",
+        turso_auth_token="",
+        memory_path=tmp_path / "nova.db",
+        synced_memory_path=tmp_path / "nova_synced.db",
+        vector_path=tmp_path / "qdrant",
+        vault_path=tmp_path / "obsidian",
+        gmail_address=gmail_address,
+        gmail_app_password=gmail_app_password,
+        nova_voice_gate=False,
+        nova_ambient_camera=False,
+    )
 
 
 # Como la versión web: sin piezas que necesiten la Mac.
 WEB_FEATURES = ServerFeatures(microphone=False, desktop=False, faces=False, semantic_search=False, vault=False)
+
+
+Connect = Callable[[], Awaitable[Screen]]
+
+
+async def start_server(server: NovaServer) -> AsyncIterator[tuple[NovaServer, Connect]]:
+    """Arranca un servidor, da una forma de abrir pantallas y al final cierra todo.
+
+    Args:
+        server: Servidor ya construido.
+
+    Yields:
+        El servidor y la función que abre una pantalla nueva.
+    """
+    await server.start()
+    screens: list[Screen] = []
+
+    async def connect() -> Screen:
+        """Abre una pantalla y espera el estado inicial.
+
+        Returns:
+            La pantalla, ya conectada.
+        """
+        screen = Screen()
+        screen.task = asyncio.create_task(server.serve(screen, screen.messages()))
+        screens.append(screen)
+        # Lo último del saludo inicial es el ánimo actual.
+        await screen.wait_for("emotion")
+        return screen
+
+    yield server, connect
+    for screen in screens:
+        if not screen.closed:
+            screen.close()
+    await asyncio.gather(*(screen.task for screen in screens if screen.task), return_exceptions=True)
+    await server.stop()
+
+
+class FakeListening:
+    """Micrófono falso: registra lo que le pide el servidor y deja simular lo que se oye."""
+
+    instances: list["FakeListening"] = []
+
+    def __init__(self, wake_model_path: Path, whisper_model_path: Path, on_state, on_text, on_wake) -> None:
+        """Guarda las funciones con las que avisaría el micrófono real.
+
+        Args:
+            wake_model_path: No se usa.
+            whisper_model_path: No se usa.
+            on_state: Avisa un cambio de estado.
+            on_text: Avisa una petición transcrita.
+            on_wake: Avisa que la llamaron.
+        """
+        self.on_state = on_state
+        self.on_text = on_text
+        self.on_wake = on_wake
+        self.calls: list[str] = []
+        self.sounds = None
+        FakeListening.instances.append(self)
+
+    def start(self) -> None:
+        """Simula encender el micrófono."""
+        self.calls.append("start")
+
+    def stop(self) -> None:
+        """Simula apagarlo."""
+        self.calls.append("stop")
+
+    def set_gate(self, is_open: bool) -> None:
+        """Simula abrir o cerrar el paso del audio.
+
+        Args:
+            is_open: Si se puede escuchar.
+        """
+        self.calls.append(f"gate:{is_open}")
+
+    def start_conversation(self) -> None:
+        """Simula seguir oyendo sin volver a decir "Nova"."""
+        self.calls.append("start_conversation")
+
+    def end_conversation(self) -> None:
+        """Simula terminar la plática."""
+        self.calls.append("end_conversation")

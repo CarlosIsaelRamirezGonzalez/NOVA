@@ -17,12 +17,12 @@ from nova.server.photos import PhotoTaker
 from nova.server.presentation import Presenter
 from nova.server.screens import ClientSocket, Screens, send
 from nova.server.texts import TURN_FAILED_MESSAGE
-from services.agents.agm import AgentManager, gesture_message
+from services.agents.agm import AgentManager
+from services.agents.turn.channel import ActivityEvent, TurnInput
+from services.agents.turn.gestures import gesture_message
 from services.schemas import (
-    BrowseDoneEvent,
     BrowserAction,
     BrowserResultRequest,
-    BrowseStartEvent,
     DoneEvent,
     EmotionBlend,
     EmotionComponent,
@@ -34,12 +34,8 @@ from services.schemas import (
     InterruptedEvent,
     MoveEvent,
     PhotoResult,
-    SearchDoneEvent,
-    SearchStartEvent,
     TokenEvent,
     VoiceCheck,
-    WriteDoneEvent,
-    WriteStartEvent,
 )
 
 # Reaccionar a un gesto gasta una llamada al modelo, así que tiene un límite.
@@ -48,19 +44,10 @@ GREETING_MOOD = EmotionComponent(name="happy", intensity=0.5)
 
 # Da la sesión HTTP, que solo existe después de arrancar el servidor.
 SessionProvider = Callable[[], ClientSession]
-ActivityEvent = (
-    SearchStartEvent
-    | SearchDoneEvent
-    | WriteStartEvent
-    | WriteDoneEvent
-    | BrowseStartEvent
-    | BrowseDoneEvent
-    | MoveEvent
-)
 
 
 class TurnOutput:
-    """Lo que produce un turno, dirigido a la pantalla con la que se está platicando."""
+    """El canal de un turno (`TurnChannel`): todo va a la pantalla con la que se está platicando."""
 
     def __init__(
         self,
@@ -85,6 +72,11 @@ class TurnOutput:
         self.browser = browser
         self.browser_socket = browser_socket
 
+    @property
+    def can_browse(self) -> bool:
+        """Si hay un navegador que Nova pueda usar en este turno."""
+        return self.browser_socket is not None
+
     async def token(self, text: str) -> None:
         """Envía un fragmento de la respuesta.
 
@@ -92,6 +84,14 @@ class TurnOutput:
             text: Texto que se va a mostrar.
         """
         await send(self.socket, TokenEvent(text=text))
+
+    async def audio(self, data: bytes) -> None:
+        """Envía el audio de una oración.
+
+        Args:
+            data: El MP3.
+        """
+        await self.socket.send_bytes(data)
 
     async def emotion(self, blend: EmotionBlend) -> None:
         """Envía cómo se siente Nova.
@@ -208,20 +208,10 @@ class TurnRunner:
                 if self.presenter and self.presenter.is_requested(text):
                     await self.presenter.present(self.session(), socket, text, output.token, output.emotion)
                 else:
-                    await self.agent.run_turn(
-                        self.session(),
-                        text,
-                        output.token,
-                        socket.send_bytes,
-                        output.emotion,
-                        output.photo,
-                        camera_on,
-                        output.activity,
-                        spoken,
-                        voice,
-                        output.browse if browser_socket else None,
-                        browse_from_panel=browser_on,
+                    turn = TurnInput(
+                        text=text, camera_on=camera_on, spoken=spoken, voice=voice, from_panel=browser_on
                     )
+                    await self.agent.run_turn(self.session(), turn, output)
                 await send(socket, DoneEvent())
                 if self.after_turn:
                     self.after_turn()

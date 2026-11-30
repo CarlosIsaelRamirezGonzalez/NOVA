@@ -91,63 +91,65 @@ class NovaServer:
         self.screens = Screens()
         self.session: ClientSession | None = None
         self.opening: asyncio.Task[None] | None = None
+        self._broadcast_changes()
+        self._build_turns(config)
+        # Apagado, Nova no compara voces y le responde a quien le hable.
+        self.recognition = VoiceRecognition(self.agent.voices, config.nova_voice_gate, self.agent, self.turns)
+        self.voice_input: VoiceInput | None = None
+        self.glances: Glances | None = None
+        if self.features.microphone:
+            self._build_microphone(config)
 
-        # Lo que cambia en la memoria y los reportes que terminan se ven en todas las pantallas.
+    def _broadcast_changes(self) -> None:
+        """Hace que lo que cambia en la memoria y los reportes que terminan se vean en todas las pantallas."""
         self.memory.on_change = self.screens.broadcast
         self.memory.on_recall = self._broadcast_recall
         self.memory.on_forget = self._broadcast_history
         if self.agent.reports:
             self.agent.reports.on_done = self._report_done
 
+    def _build_turns(self, config: Config) -> None:
+        """Arma lo que usan los turnos: fotos, navegador, saludos, presentación y sincronización.
+
+        Args:
+            config: Configuración de Nova.
+        """
         # El conteo va junto a la memoria: en la web, la carpeta del código es de solo lectura.
         data_folder = config.active_memory_path.parent
-        self.photos = PhotoTaker(
-            PhotoBudgetService(data_folder / "photo_usage.json", daily_limit=DAILY_PHOTO_LIMIT)
-        )
+        self.photos = PhotoTaker(PhotoBudgetService(data_folder / "photo_usage.json", daily_limit=DAILY_PHOTO_LIMIT))
         self.browser = BrowserRemote()
         # Cada saludo se genera una vez y se guarda: después ya no gasta créditos de voz.
         greeter = Greeter(self.agent.tts, config.elevenlabs_voice_id or "default", data_folder / "greetings")
         talk = build_presentation_talk(self.features, self.agent)
-        presenter = Presenter(talk, self.agent, self.screens, greeter) if talk else None
+        self.presenter = Presenter(talk, self.agent, self.screens, greeter) if talk else None
         self.sync = MemorySync(self.store, self.memory, self.agent.reports)
         # En la web cada turno sube lo suyo: una instancia dormida no llegaría a la subida periódica.
         after_turn = self.sync.soon if self.features.serverless else None
         self.turns = TurnRunner(
-            self.agent,
-            self.screens,
-            self.photos,
-            self.browser,
-            greeter,
-            presenter,
-            lambda: self.session,
-            after_turn,
+            self.agent, self.screens, self.photos, self.browser, greeter, self.presenter, lambda: self.session, after_turn
         )
-        # Apagado, Nova no compara voces y le responde a quien le hable.
-        self.recognition = VoiceRecognition(self.agent.voices, config.nova_voice_gate, self.agent, self.turns)
 
-        self.voice_input: VoiceInput | None = None
-        self.glances: Glances | None = None
-        if self.features.microphone:
-            ambient = ambient_camera(config, self.features)
-            self.voice_input = VoiceInput(
-                config.wake_model_path,
-                config.whisper_model_path,
-                self.screens,
-                self.turns,
-                self.recognition,
-                presenter,
-                self.agent,
-                config.models_path / "sound" if ambient else None,
+    def _build_microphone(self, config: Config) -> None:
+        """Arma el micrófono de la Mac y, si están encendidos, los vistazos por su cuenta.
+
+        Args:
+            config: Configuración de Nova.
+        """
+        ambient = ambient_camera(config, self.features)
+        self.voice_input = VoiceInput(
+            config.wake_model_path,
+            config.whisper_model_path,
+            self.screens,
+            self.turns,
+            self.recognition,
+            self.presenter,
+            self.agent,
+            config.models_path / "sound" if ambient else None,
+        )
+        if ambient:
+            self.glances = Glances(
+                self.agent, self.voice_input, self.turns, self.photos, self.recognition, config.nova_glance_minutes
             )
-            if ambient:
-                self.glances = Glances(
-                    self.agent,
-                    self.voice_input,
-                    self.turns,
-                    self.photos,
-                    self.recognition,
-                    config.nova_glance_minutes,
-                )
 
     async def start(self) -> None:
         """Abre la sesión HTTP y arranca lo que trabaja en segundo plano."""

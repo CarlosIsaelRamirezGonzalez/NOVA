@@ -13,7 +13,8 @@ from nova.server.presentation import Presenter
 from nova.server.screens import ClientSocket, Screens, send
 from nova.server.turns import TurnRunner
 from nova.server.voice_recognition import VoiceRecognition
-from services.agents.agm import VOICE_REQUEST, AgentManager
+from services.agents.agm import AgentManager
+from services.agents.turn.intents import VOICE_REQUEST
 from services.schemas import HeardEvent, ListenStateEvent, SoundEvent
 
 # El micrófono usa librerías que solo están en la Mac: se importan al encenderlo.

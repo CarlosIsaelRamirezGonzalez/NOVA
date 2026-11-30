@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from services.agents.agm import GESTURES, gesture_message
+from services.agents.turn.gestures import GESTURES, gesture_message
 from services.chunk.emotion_filter import strip_tags
 from services.context.memory_store import MemoryStore
 from services.schemas import HistoryMessage, ServerEvent
@@ -20,11 +20,19 @@ class ClientSocket(Protocol):
         ...
 
     async def send_str(self, data: str) -> None:
-        """Envía un evento en JSON."""
+        """Envía un evento en JSON.
+
+        Args:
+            data: El evento.
+        """
         ...
 
     async def send_bytes(self, data: bytes) -> None:
-        """Envía un fragmento de audio."""
+        """Envía un fragmento de audio.
+
+        Args:
+            data: El audio.
+        """
         ...
 
 
