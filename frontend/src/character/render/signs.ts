@@ -1,8 +1,8 @@
 /** Los signos que aparecen junto a Nova y las partículas que suelta. */
 
-import { hex, pack, PixelBuffer } from '../pixelBuffer'
-import { type NovaState, type Particle } from '../novaState'
-import { ANGER_MARK, CLOUD, DIZZY_STAR, EXCLAMATION, MAGNIFIER, NOTE, OUTLINE, QUESTION, SCRIBBLE, SWEAT, TANGLE } from './palette'
+import { hex, pack, PixelBuffer } from '@/character/pixelBuffer'
+import { type NovaState, type Particle } from '@/character/novaState'
+import { ANGER_MARK, CLOUD, DIZZY_STAR, EXCLAMATION, MAGNIFIER, NOTE, OUTLINE, QUESTION, SCRIBBLE, SWEAT, TANGLE } from '@/character/render/palette'
 
 /**
  * Dibuja una partícula según su tipo.

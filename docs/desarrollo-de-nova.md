@@ -46,6 +46,7 @@ que pueden requerir sus claves de entonces; para el video, conviene grabarlas ta
 | 30. Usa mi navegador | Sin publicar | Abrirla en el panel de Chrome, pedirle "búscame vuelos a Cancún" y verla navegar sola, y preguntar antes de dar clic en "Comprar" | Lo delicado lo decide el código de la extensión, no el modelo: una página puede pedirle cosas, pero no puede saltarse la confirmación |
 | 31. Se presenta sola | Sin publicar | Decirle "preséntate" frente al grupo: abre sus diapositivas, las explica una por una, se despide y me deja las dudas | No lee un texto: escribe cada parte al momento, y la diapositiva cambia cuando termina su voz, calculando la duración por el tamaño del audio |
 | 32. Ordenar la casa | Sin publicar | Un archivo de 1120 líneas junto a sus piezas, y las pruebas que comparan la versión vieja con la nueva | Partir el código sin cambiar nada de lo que hace: cada pieza se comparó contra la anterior, y unas reglas escritas como pruebas evitan que vuelva el desorden |
+| 33. Reconstrucción | Sin publicar | Rearmar el proyecto pieza por pieza, comparando cada archivo con el original, y auditar cada entrega | Se aprovechó para quitar lo que ya no se usaba, como "preséntate", y para fijar reglas que el código comprueba solo |
 
 ## Decisiones y por qué
 | Decisión | Alternativa | Motivo |

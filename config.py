@@ -22,6 +22,7 @@ def _whisper_model() -> Path:
 
     Returns:
         La ruta del modelo; si no hay ninguno, la del más ligero, para que el error lo diga.
+        Ejemplo: `Path(".../Nova/data/models/whisper/ggml-small.bin")`.
     """
     for name in WHISPER_MODELS:
         if (WHISPER_FOLDER / name).exists():
@@ -105,6 +106,8 @@ class Config(BaseSettings):
         """Devuelve el archivo de memoria que corresponde usar.
 
         Returns:
-            La copia sincronizada si hay nube; si no, la memoria local.
+            La copia sincronizada si hay nube; si no, la memoria local. Ejemplo:
+            `Path(".../Nova/data/nova_synced.db")` con Turso configurado;
+            `Path(".../Nova/data/nova.db")` sin él.
         """
         return self.synced_memory_path if self.sync_settings else self.memory_path

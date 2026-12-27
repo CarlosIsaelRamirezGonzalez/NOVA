@@ -48,7 +48,7 @@ class UsageService:
         Args:
             purpose: Para qué fue la llamada.
             usage: Tokens y búsquedas que reportó la API.
-            model: Modelo que respondió; define el precio.
+            model: Modelo que respondió; define el precio. Ejemplo: `"claude-sonnet-5-5"`.
         """
         input_price, cache_write_price, cache_read_price, output_price = next(
             (prices for name, prices in MODEL_PRICES if name == model), MODEL_PRICES[0][1]
@@ -73,7 +73,8 @@ class UsageService:
         """Registra una frase de voz. Su costo es cero porque la cubre el plan mensual.
 
         Args:
-            credits: Créditos de ElevenLabs que consumió.
+            credits: Créditos de ElevenLabs que consumió. Ejemplo: `16` para una frase de 32
+                caracteres.
         """
         self._save(UsageRecord(purpose="voice", credits=credits))
 

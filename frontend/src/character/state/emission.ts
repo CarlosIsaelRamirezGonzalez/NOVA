@@ -1,12 +1,12 @@
 /** La fase del paso que suelta partículas: de ambiente, al pensar, al teclear, al arrastrarla y la lluvia. */
 
-import { sampleEmotion } from '../emotions'
-import { hex } from '../pixelBuffer'
-import { type NovaInput, type NovaState } from './types'
-import { CANVAS_SIZE, HEAD_Y } from './constants'
-import { random } from './math'
-import { emit, spawnAmbient } from './particles'
-import { type StepContext } from './stepContext'
+import { sampleEmotion } from '@/character/emotions'
+import { hex } from '@/character/pixelBuffer'
+import { type NovaInput, type NovaState } from '@/character/state/types'
+import { CANVAS_SIZE, HEAD_Y } from '@/character/state/constants'
+import { random } from '@/character/state/math'
+import { emit, spawnAmbient } from '@/character/state/particles'
+import { type StepContext } from '@/character/state/stepContext'
 
 /**
  * Genera las partículas: de ambiente según lo que siente, al aparecer, al pensar, al teclear, al

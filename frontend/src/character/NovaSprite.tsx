@@ -1,10 +1,10 @@
 /** Componente que conecta la animación de Nova con React y el navegador. */
 
 import { useEffect, useRef } from 'react'
-import { describeBlend, type Activity, type EmotionBlend } from './emotions'
-import { CANVAS_SIZE, createNovaState } from './novaState'
-import { dragBridge, SpriteInput } from './spriteInput'
-import { SpriteLoop, type SpriteProps } from './spriteLoop'
+import { describeBlend, type Activity, type EmotionBlend } from '@/character/emotions'
+import { CANVAS_SIZE, createNovaState } from '@/character/novaState'
+import { dragBridge, SpriteInput } from '@/character/spriteInput'
+import { SpriteLoop, type SpriteProps } from '@/character/spriteLoop'
 
 /** Propiedades de {@link NovaSprite}. */
 type Props = {

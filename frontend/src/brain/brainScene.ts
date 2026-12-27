@@ -6,11 +6,11 @@
  */
 
 import * as THREE from 'three'
-import type { BrainMemory, Recall } from '../connection/protocol'
-import { LABEL_CHARS, FEW_NEURONS, NIGHT_COLOR } from './scene/shared'
-import { SceneMotion } from './scene/SceneMotion'
+import type { BrainMemory, Recall } from '@/connection/protocol'
+import { LABEL_CHARS, FEW_NEURONS, NIGHT_COLOR } from '@/brain/scene/shared'
+import { SceneMotion } from '@/brain/scene/SceneMotion'
 
-export { dominantEmotion, EMOTION_COLORS } from './scene/shared'
+export { dominantEmotion, EMOTION_COLORS } from '@/brain/scene/shared'
 
 /** Dibuja y anima las neuronas; la interfaz solo le pasa datos y le pregunta qué hay bajo el cursor. */
 export class BrainScene extends SceneMotion {

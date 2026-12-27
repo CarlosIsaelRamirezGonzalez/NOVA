@@ -1,8 +1,8 @@
 /** La lista de recuerdos junto al cerebro, con su tipo, lo que sintió y el botón de olvidar. */
 
-import { describeBlend } from '../character/emotions'
-import type { BrainMemory, Recall } from '../connection/protocol'
-import { dominantEmotion, EMOTION_COLORS } from './brainScene'
+import { describeBlend } from '@/character/emotions'
+import type { BrainMemory, Recall } from '@/connection/protocol'
+import { dominantEmotion, EMOTION_COLORS } from '@/brain/brainScene'
 
 /** Nombre en español de cada tipo de recuerdo. */
 const KIND_LABELS: Record<BrainMemory['kind'], string> = {

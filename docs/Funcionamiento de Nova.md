@@ -159,7 +159,6 @@ monta con aiohttp y la web con FastAPI. Cada pieza de `nova/server/` tiene un so
 | `voice_recognition.py` | Saber si soy yo y aprender mi voz |
 | `glances.py` | Vistazos por su cuenta y sus reglas |
 | `greetings.py` | Saludos y el audio guardado de las frases fijas |
-| `presentation.py` | "Preséntate" |
 | `memory_sync.py` | Cuándo se sube la memoria a Turso |
 | `texts.py` | Frases fijas y notas para el modelo |
 
@@ -253,7 +252,6 @@ Las pruebas de `tests/test_turns.py` fijan lo que hace cada una, con las herrami
 | Escribir en otra app | `DesktopWriter` captura la ventana al frente y se la da a un redactor aparte: otra llamada a Claude sin herramientas ni memoria. Lo que redacta se limpia en código para que nunca incluya un Enter, y se teclea. Nunca se envía nada |
 | Mandar un reporte por correo | `ReportService` lo prepara en segundo plano y la plática sigue: Claude Sonnet 5.5 investiga y escribe, mermaid-cli dibuja los diagramas y Gmail lo envía. Al terminar, el servidor manda `email_done` y en el chat aparece "Te mandé el correo". Solo llega a Carlos |
 | Usar el navegador | Solo desde la extensión de Chrome. `BrowserAgent` le da la tarea a Claude Sonnet 5.5, que pide acciones una por una; el servidor manda cada una como `browser_action` y espera `browser_result`. La extensión pide confirmación antes de comprar, enviar, publicar o borrar, y nunca escribe en contraseñas ni tarjetas. Al final, Nova cuenta lo que pasó |
-| Presentarse | No es una herramienta del modelo: si digo "preséntate", el servidor lo detecta y `PresentationService` abre `docs/Nova.pptx` en Keynote con AppleScript. Por cada diapositiva, Haiku escribe dos frases con los hechos de `presentation_outline.py`, ElevenLabs las dice y, al terminar el audio, Keynote pasa a la siguiente. Al final se despide y se oculta. Solo en la Mac |
 | Moverse | El servidor manda `move` a todas las ventanas y Electron vuela a la esquina, se queda quieta, pasea, gira, baila o se oculta |
 | Olvidar | `MemoryService` decide qué recuerdos corresponden al pedido, los borra de SQLite, Qdrant y Obsidian, y limpia el rastro en la nube. Nova confirma con lo que realmente se borró |
 

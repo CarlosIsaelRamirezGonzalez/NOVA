@@ -45,9 +45,10 @@ class VisualTable(Database):
 
         Args:
             observation_id: Observación que se va a borrar; sin ella, se borran todas.
+                Ejemplo: `7`.
 
         Returns:
-            Cuántas se borraron.
+            Cuántas se borraron. Ejemplo: `1`.
         """
         where = "id = ?" if observation_id is not None else "1 = 1"
         parameters: list[object] = [observation_id] if observation_id is not None else []

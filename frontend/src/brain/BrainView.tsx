@@ -1,11 +1,11 @@
 /** Vista del cerebro de Nova: sus recuerdos como neuronas en 3D que se encienden al recordarlos. */
 
 import { useMemo, useRef, useState } from 'react'
-import { useEscapeToClose } from '../app/useEscapeToClose'
-import type { Brain, BrainMemory, Recall } from '../connection/protocol'
-import { useBrainScene } from './useBrainScene'
-import { MemoryList } from './MemoryList'
-import { describeBlend, type EmotionBlend } from '../character/emotions'
+import { useEscapeToClose } from '@/app/useEscapeToClose'
+import type { Brain, BrainMemory, Recall } from '@/connection/protocol'
+import { useBrainScene } from '@/brain/useBrainScene'
+import { MemoryList } from '@/brain/MemoryList'
+import { describeBlend, type EmotionBlend } from '@/character/emotions'
 
 /** Cuánto puede moverse el cursor en un clic; si se mueve más, fue un arrastre para girar. */
 const CLICK_TOLERANCE_PX = 5

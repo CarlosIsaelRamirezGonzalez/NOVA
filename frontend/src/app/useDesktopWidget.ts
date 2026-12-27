@@ -1,7 +1,7 @@
 /** La ventana flotante de la app de escritorio: lo que le avisa a Electron y lo que él le pide. */
 
 import { useEffect, useRef } from 'react'
-import { IS_WIDGET } from './display'
+import { IS_WIDGET } from '@/app/display'
 
 /** Funciones que agrega la app de escritorio; en el navegador no existen. */
 type DesktopBridge = {

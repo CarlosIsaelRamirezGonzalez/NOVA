@@ -1,9 +1,9 @@
 /** Las fases del paso que mueven a Nova: a dónde mira, cómo gira, cómo se desplaza, flota y parpadea. */
 
-import { type NovaInput, type NovaState } from './types'
-import { CANVAS_SIZE, HEAD_Y, MAX_YAW, SPIN_BODY_LAG, SPIN_SECONDS, WANDER_AFTER_SECONDS } from './constants'
-import { approach, clamp, random, shortestTurn, yawForHeading } from './math'
-import { type Acting, type StepContext } from './stepContext'
+import { type NovaInput, type NovaState } from '@/character/state/types'
+import { CANVAS_SIZE, HEAD_Y, MAX_YAW, SPIN_BODY_LAG, SPIN_SECONDS, WANDER_AFTER_SECONDS } from '@/character/state/constants'
+import { approach, clamp, random, shortestTurn, yawForHeading } from '@/character/state/math'
+import { type Acting, type StepContext } from '@/character/state/stepContext'
 
 /**
  * Decide hacia dónde mira: la compu, pensar, el cuadro de texto o el cursor reciente.

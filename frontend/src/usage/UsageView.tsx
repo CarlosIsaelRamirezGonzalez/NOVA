@@ -1,8 +1,8 @@
 /** Vista de gastos: lo que Nova lleva gastado en Claude y los créditos de voz. */
 
 import { useId, useState } from 'react'
-import { useEscapeToClose } from '../app/useEscapeToClose'
-import type { Usage, UsageDay, UsagePurpose } from '../connection/protocol'
+import { useEscapeToClose } from '@/app/useEscapeToClose'
+import type { Usage, UsageDay, UsagePurpose } from '@/connection/protocol'
 
 /** Serie de la gráfica: cada una conserva su color aunque otra esté en cero. */
 type Series = { key: 'conversation' | 'memory' | 'search' | 'report' | 'browser'; label: string; color: string }

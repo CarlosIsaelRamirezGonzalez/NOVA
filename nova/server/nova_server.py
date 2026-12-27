@@ -17,9 +17,8 @@ from nova.server.greetings import Greeter
 from nova.server.listening import VoiceInput
 from nova.server.memory_sync import MemorySync
 from nova.server.photos import DAILY_PHOTO_LIMIT, PhotoTaker
-from nova.server.presentation import Presenter
 from nova.server.screens import ClientSocket, Screens, send, visible_history
-from nova.server.setup import ambient_camera, build_agent, build_memory, build_presentation_talk
+from nova.server.setup import ambient_camera, build_agent, build_memory
 from nova.server.texts import BUSY_MESSAGE, INVALID_MESSAGE, REPORT_FAILED_NOTE, REPORT_SENT_NOTE
 from nova.server.turns import TurnRunner
 from nova.server.voice_recognition import VoiceRecognition
@@ -109,7 +108,7 @@ class NovaServer:
             self.agent.reports.on_done = self._report_done
 
     def _build_turns(self, config: Config) -> None:
-        """Arma lo que usan los turnos: fotos, navegador, saludos, presentación y sincronización.
+        """Arma lo que usan los turnos: fotos, navegador, saludos y sincronización.
 
         Args:
             config: Configuración de Nova.
@@ -120,13 +119,11 @@ class NovaServer:
         self.browser = BrowserRemote()
         # Cada saludo se genera una vez y se guarda: después ya no gasta créditos de voz.
         greeter = Greeter(self.agent.tts, config.elevenlabs_voice_id or "default", data_folder / "greetings")
-        talk = build_presentation_talk(self.features, self.agent)
-        self.presenter = Presenter(talk, self.agent, self.screens, greeter) if talk else None
         self.sync = MemorySync(self.store, self.memory, self.agent.reports)
         # En la web cada turno sube lo suyo: una instancia dormida no llegaría a la subida periódica.
         after_turn = self.sync.soon if self.features.serverless else None
         self.turns = TurnRunner(
-            self.agent, self.screens, self.photos, self.browser, greeter, self.presenter, lambda: self.session, after_turn
+            self.agent, self.screens, self.photos, self.browser, greeter, lambda: self.session, after_turn
         )
 
     def _build_microphone(self, config: Config) -> None:
@@ -142,7 +139,6 @@ class NovaServer:
             self.screens,
             self.turns,
             self.recognition,
-            self.presenter,
             self.agent,
             config.models_path / "sound" if ambient else None,
         )

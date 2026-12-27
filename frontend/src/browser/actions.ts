@@ -7,7 +7,7 @@
  * contraseñas o tarjetas nunca se escribe.
  */
 
-import { checkElement, clickElement, leaveNote, scrollPage, snapshotPage, typeIntoElement } from './page'
+import { checkElement, clickElement, leaveNote, scrollPage, snapshotPage, typeIntoElement } from '@/browser/page'
 
 /** Acción que pide el servidor; mismos campos que `BrowserAction` en Python. */
 export type BrowserAction = {

@@ -23,11 +23,11 @@ class MemoriesTable(MessagesTable, Database):
 
         Args:
             kind: Tipo de recuerdo.
-            content: El recuerdo, en una frase.
-            importance: Qué tanto importa, de 0 a 1.
+            content: El recuerdo, en una frase. Ejemplo: `"Carlos no soporta el cilantro"`.
+            importance: Qué tanto importa, de 0 a 1. Ejemplo: `0.7`.
             emotions: Lo que sentía Nova en ese momento.
-            source_message_id: Mensaje de donde salió.
-            replaces: Identificador del recuerdo que queda obsoleto, si alguno.
+            source_message_id: Mensaje de donde salió. Ejemplo: `1837`.
+            replaces: Identificador del recuerdo que queda obsoleto, si alguno. Ejemplo: `52`.
 
         Returns:
             El recuerdo guardado.
@@ -60,7 +60,7 @@ class MemoriesTable(MessagesTable, Database):
         """Borra recuerdos para siempre, junto con sus versiones obsoletas y su origen.
 
         Args:
-            memory_ids: Recuerdos que se van a borrar.
+            memory_ids: Recuerdos que se van a borrar. Ejemplo: `[52, 61]`.
 
         Returns:
             Los recuerdos vigentes que se borraron.
@@ -103,7 +103,7 @@ class MemoriesTable(MessagesTable, Database):
         """Lee recuerdos vigentes por su identificador.
 
         Args:
-            memory_ids: Identificadores buscados.
+            memory_ids: Identificadores buscados. Ejemplo: `[52, 61, 70]`.
 
         Returns:
             Los recuerdos encontrados; omite los que ya fueron reemplazados.
@@ -126,8 +126,9 @@ class MemoriesTable(MessagesTable, Database):
         encuentra: una cena no se parece en nada a "no soporta el cilantro".
 
         Args:
-            minimum: Importancia mínima de los demás recuerdos para entrar al perfil.
-            limit: Cuántos leer como máximo.
+            minimum: Importancia mínima de los demás recuerdos para entrar al perfil. Ejemplo:
+                `0.8`.
+            limit: Cuántos leer como máximo. Ejemplo: `25`.
 
         Returns:
             Los recuerdos, del más importante al menos importante.
@@ -145,7 +146,9 @@ class MemoriesTable(MessagesTable, Database):
         """Convierte una fila de la base de datos en un recuerdo.
 
         Args:
-            row: Fila con las columnas de `MEMORY_COLUMNS`.
+            row: Fila con las columnas de `MEMORY_COLUMNS`. Ejemplo:
+                `(52, "preference", "Carlos no soporta el cilantro", 0.7,
+                '{"components": [{"name": "happy", "intensity": 0.6}]}', 1837, 1798380000.52)`.
 
         Returns:
             El recuerdo.

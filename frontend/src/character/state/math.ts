@@ -1,6 +1,6 @@
 /** Cálculos chicos que usa toda la simulación: acercarse a una meta, limitar, azar y giros. */
 
-import { BACK_VIEW_ANGLE, MAX_YAW } from './constants'
+import { BACK_VIEW_ANGLE, MAX_YAW } from '@/character/state/constants'
 
 /**
  * Acerca un valor a su objetivo de forma suave e independiente de los FPS.

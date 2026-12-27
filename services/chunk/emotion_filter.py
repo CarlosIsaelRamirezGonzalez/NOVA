@@ -36,7 +36,7 @@ def parse_blend(body: str) -> EmotionBlend | None:
     """Convierte el contenido de una etiqueta en una mezcla de emociones.
 
     Args:
-        body: Texto entre los corchetes, por ejemplo `sad:0.6, worried:0.4`.
+        body: Texto entre los corchetes. Ejemplo: `"sad:0.6, worried:0.4"`.
 
     Returns:
         La mezcla, o `None` si no contiene ninguna emoción conocida.
@@ -137,10 +137,10 @@ def strip_tags(text: str) -> str:
     """Quita las etiquetas de un texto ya completo, por ejemplo para mostrarlo en el historial.
 
     Args:
-        text: Respuesta guardada, con sus etiquetas.
+        text: Respuesta guardada, con sus etiquetas. Ejemplo: `"[[happy]] ¡Claro que sí!"`.
 
     Returns:
-        El texto sin etiquetas de control.
+        El texto sin etiquetas de control. Ejemplo: `"¡Claro que sí!"`.
     """
     tag_filter = EmotionTagFilter()
     return (tag_filter.feed(text).text + tag_filter.flush()).strip()
@@ -157,7 +157,7 @@ class EmotionTagFilter:
         """Procesa un token nuevo.
 
         Args:
-            token: Fragmento de texto recibido del modelo.
+            token: Fragmento de texto recibido del modelo. Ejemplo: `"Listo [[sa"`.
 
         Returns:
             El texto que ya se puede liberar y las mezclas encontradas.
@@ -210,7 +210,7 @@ class EmotionTagFilter:
             result: Resultado que se está construyendo.
 
         Returns:
-            Si había una.
+            Si había una. Ejemplo: `True` para `"[[search: clima en Monterrey]] ok"`.
         """
         for pattern, keep in TOOL_TAGS:
             match = pattern.match(self.pending)
@@ -225,7 +225,7 @@ class EmotionTagFilter:
         """Registra el contenido de una etiqueta en el resultado.
 
         Args:
-            body: Texto entre los corchetes.
+            body: Texto entre los corchetes. Ejemplo: `"photo"`.
             result: Resultado que se está construyendo.
         """
         tag = body.strip().lower()
@@ -244,7 +244,8 @@ class EmotionTagFilter:
         """Libera lo pendiente al terminar la respuesta.
 
         Returns:
-            El texto retenido que resultó no ser una etiqueta.
+            El texto retenido que resultó no ser una etiqueta. Ejemplo: `"[[sa"` si la
+            respuesta terminó a media etiqueta.
         """
         text = self.pending
         self.pending = ""

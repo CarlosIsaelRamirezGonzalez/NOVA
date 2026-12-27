@@ -1,7 +1,7 @@
 /** Emociones de Nova y la pose que corresponde a cada una. */
 
-import { mix, type RGB } from './pixelBuffer'
-import { POSES } from './poses'
+import { mix, type RGB } from '@/character/pixelBuffer'
+import { POSES } from '@/character/poses'
 
 /** Emociones disponibles; coinciden con las que envía el backend. */
 export const EMOTIONS = [

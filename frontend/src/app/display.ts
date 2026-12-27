@@ -1,8 +1,8 @@
 /** Cómo se muestra lo que pasa: textos de estado, la actividad del personaje y el texto de Nova. */
 
-import type { Activity, EmotionBlend } from '../character/emotions'
-import type { ListenState } from '../connection/protocol'
-import type { Phase, WebSearchStage } from '../connection/turn'
+import type { Activity, EmotionBlend } from '@/character/emotions'
+import type { ListenState } from '@/connection/protocol'
+import type { Phase, WebSearchStage } from '@/connection/turn'
 
 /** Si esta ventana es la flotante de la app de escritorio. */
 export const IS_WIDGET = new URLSearchParams(location.search).has('widget')

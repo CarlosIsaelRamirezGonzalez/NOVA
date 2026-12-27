@@ -2,7 +2,7 @@
 
 import type { FaceLandmarker, HandLandmarker } from '@mediapipe/tasks-vision'
 import type { RefObject } from 'react'
-import { detectGesture, type Gesture } from './gestures'
+import { detectGesture, type Gesture } from '@/camera/gestures'
 
 // Cara y manos se analizan por turnos, para no cargar demasiado el equipo.
 const DETECTION_INTERVAL_MS = 150

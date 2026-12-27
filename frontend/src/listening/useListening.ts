@@ -1,8 +1,8 @@
 /** El micrófono del servidor: encenderlo, recordar la elección y cerrarlo mientras Nova habla. */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClientMessage, ListenState } from '../connection/protocol'
-import type { Phase } from '../connection/turn'
+import type { ClientMessage, ListenState } from '@/connection/protocol'
+import type { Phase } from '@/connection/turn'
 
 /** Funciones que agrega la app de escritorio; en el navegador no existen. */
 type DesktopBridge = { requestMicrophone: () => Promise<boolean> }

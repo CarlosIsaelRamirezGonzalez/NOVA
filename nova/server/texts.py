@@ -29,8 +29,6 @@ VOICE_ENROLL_UNAVAILABLE = (
     "Todavía no tengo el modelo de voces. Corre el script download_voice_model.py y reiníciame."
 )
 
-PRESENTATION_OPENING = "¡Va! Denme un segundo, abro mi presentación."
-
 # Notas para el modelo.
 VOICE_LEARNED_NOTE = (
     "You just learned Carlos's voice from {seconds} seconds of speech. It stays on this computer. "

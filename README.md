@@ -44,14 +44,10 @@ Las pruebas de la interfaz (el dibujo de Nova, comparado pixel por pixel) corren
 
 ## Presentación
 `docs/Nova.pptx` es la documentación técnica del proyecto: cronograma evolutivo por fases, vistas de
-arquitectura, requisitos, calidad y documentación al fallo, ordenada con normas ISO como guía. Con la app de
-escritorio abierta, dile "Nova, preséntate" o "¿por qué no te presentas?", o escríbeselo: la abre en Keynote a pantalla completa, explica cada
-diapositiva, se despide y se oculta. La primera vez, macOS pregunta si Nova puede controlar Keynote.
-Para detenerla, interrúmpela y presiona Esc en Keynote.
+arquitectura, requisitos, calidad y documentación al fallo, ordenada con normas ISO como guía.
 
-Para regenerarla tras cambiar el contenido: `pip install python-pptx pillow` y
-`python scripts/build_presentation.py`. Lo que Nova cuenta en cada diapositiva está en
-`services/agents/presentation_outline.py`.
+Para regenerarla tras cambiar el contenido: `.venv/bin/python -m pip install -r requirements-dev.txt` y
+`.venv/bin/python scripts/build_presentation.py`.
 
 ## Versión web (Vercel)
 La misma Nova, detrás de una contraseña. No tiene micrófono propio, escritorio ni reconocimiento de

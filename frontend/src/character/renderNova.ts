@@ -1,12 +1,12 @@
 /** Dibujo de Nova: convierte el estado de la simulación en píxeles. */
 
-import { PixelBuffer } from './pixelBuffer'
-import { CANVAS_SIZE, HEAD_Y, type NovaState } from './novaState'
-import { drawArm, drawBody, drawLaptop, drawPortal } from './render/body'
-import { drawFlames, drawNapeFlames } from './render/flames'
-import { BODY_RADIUS, SHOULDER_ANGLE, onRound, profileAmount } from './render/geometry'
-import { drawHead } from './render/head'
-import { drawParticle, drawSigns } from './render/signs'
+import { PixelBuffer } from '@/character/pixelBuffer'
+import { CANVAS_SIZE, HEAD_Y, type NovaState } from '@/character/novaState'
+import { drawArm, drawBody, drawLaptop, drawPortal } from '@/character/render/body'
+import { drawFlames, drawNapeFlames } from '@/character/render/flames'
+import { BODY_RADIUS, SHOULDER_ANGLE, onRound, profileAmount } from '@/character/render/geometry'
+import { drawHead } from '@/character/render/head'
+import { drawParticle, drawSigns } from '@/character/render/signs'
 
 /**
  * Dibuja un cuadro completo, de atrás hacia adelante.

@@ -5,8 +5,8 @@
  * usarlas dentro de `setMessages`.
  */
 
-import type { Gesture } from '../camera/gestures'
-import type { ServerEvent } from '../connection/protocol'
+import type { Gesture } from '@/camera/gestures'
+import type { ServerEvent } from '@/connection/protocol'
 
 /** Un mensaje visible en el chat. */
 export type Message = {

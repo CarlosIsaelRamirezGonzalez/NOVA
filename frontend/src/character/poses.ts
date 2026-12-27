@@ -1,7 +1,7 @@
 /** La pose de cada emoción: ojos, brazos, flotación, llamas y colores, tomados de la hoja del personaje. */
 
-import { hex } from './pixelBuffer'
-import type { Emotion, FlameRamp, Pose } from './emotions'
+import { hex } from '@/character/pixelBuffer'
+import type { Emotion, FlameRamp, Pose } from '@/character/emotions'
 
 /** Llamas azul y violeta del boceto original. */
 const BASE_RAMP: FlameRamp = {

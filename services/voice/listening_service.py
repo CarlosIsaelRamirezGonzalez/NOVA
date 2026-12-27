@@ -77,8 +77,10 @@ class ListeningService:
         """Guarda la configuración; los modelos se cargan hasta que se encienda.
 
         Args:
-            wake_model_path: Carpeta del modelo de Vosk.
-            whisper_model_path: Archivo del modelo de Whisper.
+            wake_model_path: Carpeta del modelo de Vosk. Ejemplo:
+                `Path(".../Nova/data/models/vosk-model-small-es-0.42")`.
+            whisper_model_path: Archivo del modelo de Whisper. Ejemplo:
+                `Path(".../Nova/data/models/whisper/ggml-small.bin")`.
             on_state: Recibe cada cambio de estado, desde otro hilo.
             on_text: Recibe cada petición transcrita y su audio, desde otro hilo.
             on_wake: Avisa que la llamaron sin pedir nada más, desde otro hilo.
@@ -161,7 +163,7 @@ class ListeningService:
         """Abre o cierra el paso del audio; se cierra mientras Nova habla, para que no se oiga.
 
         Args:
-            is_open: Si se puede escuchar ahora.
+            is_open: Si se puede escuchar ahora. Ejemplo: `False` mientras Nova habla.
         """
         self.gate_open = is_open
 
@@ -170,6 +172,7 @@ class ListeningService:
 
         Args:
             pcm: Audio de 16 kHz, mono, en enteros de 16 bits.
+                Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una décima de segundo).
         """
         self._listen_for_sounds(pcm)
         if not self.gate_open or self.state == "transcribing":
@@ -199,7 +202,8 @@ class ListeningService:
         Un fallo aquí nunca debe dejar a Nova sorda: solo se registra.
 
         Args:
-            pcm: Bloque de audio.
+            pcm: Bloque de audio. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una
+                décima de segundo).
         """
         if self.sounds is None:
             return
@@ -217,7 +221,8 @@ class ListeningService:
         """Busca la frase en el audio.
 
         Args:
-            pcm: Bloque de audio.
+            pcm: Bloque de audio. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una
+                décima de segundo).
         """
         if self.recognizer is None:
             self.recognizer = vosk.KaldiRecognizer(self.wake_model, SAMPLE_RATE, WAKE_GRAMMAR)
@@ -257,7 +262,7 @@ class ListeningService:
             words: Palabras con su confianza y sus tiempos, tal como las entrega Vosk.
 
         Returns:
-            El segundo en que termina la frase, o `None` si no se dijo.
+            El segundo en que termina la frase, o `None` si no se dijo. Ejemplo: `1.02`.
         """
         # Solo el nombre, al inicio de lo que se dijo: "la bossa nova" no la llama.
         if words and words[0].word == "nova" and words[0].conf >= MIN_NAME_CONFIDENCE:
@@ -275,10 +280,11 @@ class ListeningService:
         """Decide si un bloque tiene voz y ajusta el nivel de ruido de la habitación.
 
         Args:
-            pcm: Bloque de audio.
+            pcm: Bloque de audio. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una
+                décima de segundo).
 
         Returns:
-            Si el volumen supera claramente el ruido.
+            Si el volumen supera claramente el ruido. Ejemplo: `True`.
         """
         samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
         level = float(np.sqrt(np.mean(samples**2))) if samples.size else 0.0
@@ -292,10 +298,11 @@ class ListeningService:
         """Revisa si un audio contiene suficiente voz para ser una petición.
 
         Args:
-            pcm: Audio completo.
+            pcm: Audio completo. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (64000 bytes: dos
+                segundos).
 
         Returns:
-            Si dura lo mínimo con voz.
+            Si dura lo mínimo con voz. Ejemplo: `False` si solo hubo ruido.
         """
         block = BLOCK_SAMPLES * 2
         blocks = [pcm[index : index + block] for index in range(0, len(pcm), block)]
@@ -307,7 +314,8 @@ class ListeningService:
         """Graba la petición hasta que deje de hablar.
 
         Args:
-            pcm: Bloque de audio.
+            pcm: Bloque de audio. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una
+                décima de segundo).
         """
         self.command += pcm
         if self._is_speech(pcm):
@@ -330,8 +338,9 @@ class ListeningService:
         """Transcribe la petición y la entrega, si de verdad se dijo algo.
 
         Args:
-            pcm: Audio de la petición.
-            includes_wake_phrase: Si el audio empieza con "Oye Nova".
+            pcm: Audio de la petición. Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (96000 bytes:
+                tres segundos).
+            includes_wake_phrase: Si el audio empieza con "Oye Nova". Ejemplo: `True`.
         """
         self._set_state("transcribing")
         samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
@@ -362,7 +371,7 @@ class ListeningService:
 
                 Args:
                     data: Bloque de audio.
-                    _frames: Muestras del bloque.
+                    _frames: Muestras del bloque. Ejemplo: `1600`.
                     _time: Marcas de tiempo.
                     _status: Avisos del sistema de audio.
                 """

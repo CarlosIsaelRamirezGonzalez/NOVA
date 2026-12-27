@@ -1,6 +1,6 @@
 /** Los colores de Nova, tomados de su hoja del personaje, y las figuras en pixel art que dibuja. */
 
-import { hex, pack } from '../pixelBuffer'
+import { hex, pack } from '@/character/pixelBuffer'
 
 // Colores fijos del personaje, que no cambian con la emoción.
 export const OUTLINE = pack(hex('#16123F'))

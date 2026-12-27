@@ -1,8 +1,8 @@
 /** El pelo de Nova: llamas que cambian de color y de forma con lo que siente. */
 
-import { hex, pack, PixelBuffer } from '../pixelBuffer'
-import { type NovaState } from '../novaState'
-import { HEAD_RADIUS, HELMET_RX, HELMET_RY, NAPE_BASE_Y, NAPE_FULL_AT, NAPE_PETALS, NAPE_STARTS_AT, onRound } from './geometry'
+import { hex, pack, PixelBuffer } from '@/character/pixelBuffer'
+import { type NovaState } from '@/character/novaState'
+import { HEAD_RADIUS, HELMET_RX, HELMET_RY, NAPE_BASE_Y, NAPE_FULL_AT, NAPE_PETALS, NAPE_STARTS_AT, onRound } from '@/character/render/geometry'
 
 /**
  * Una lengua de fuego, medida desde el centro de la cabeza.

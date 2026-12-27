@@ -1,8 +1,8 @@
 /** El historial del chat: lo que digo, lo que responde Nova, sus búsquedas, el navegador y las fotos. */
 
 import type { Ref } from 'react'
-import type { Message } from '../chat/messages'
-import { stripMarkup } from './display'
+import type { Message } from '@/chat/messages'
+import { stripMarkup } from '@/app/display'
 
 /**
  * Muestra en el chat qué buscó Nova y de dónde salió la información.

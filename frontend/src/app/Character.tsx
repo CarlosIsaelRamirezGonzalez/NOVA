@@ -1,10 +1,10 @@
 /** Nova en la pantalla, con lo que siente, lo que hace y sus reacciones a la cámara. */
 
-import type { Activity } from '../character/emotions'
-import { NovaSprite } from '../character/NovaSprite'
-import type { useCamera } from '../camera/useCamera'
-import type { useNova } from '../connection/useNova'
-import { combineBlends } from './display'
+import type { Activity } from '@/character/emotions'
+import { NovaSprite } from '@/character/NovaSprite'
+import type { useCamera } from '@/camera/useCamera'
+import type { useNova } from '@/connection/useNova'
+import { combineBlends } from '@/app/display'
 
 /** Propiedades de {@link Character}. */
 type Props = {

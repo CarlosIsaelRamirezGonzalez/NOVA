@@ -5,7 +5,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..')
 const SERVER_URL = 'http://127.0.0.1:8787'
-// Una presentación de Keynote a pantalla completa queda encima del nivel 'floating' y la tapaba.
+// Una app a pantalla completa queda encima del nivel 'floating' y la tapaba.
 const WIDGET_LEVEL = 'screen-saver'
 const SERVER_START_TIMEOUT_MS = 90_000
 const WIDGET_SIZE = { width: 300, height: 400 }

@@ -1,7 +1,7 @@
 /** Vista de la memoria visual: lo que Nova ha notado de cómo te ves, para revisarlo y borrarlo. */
 
-import { useEscapeToClose } from '../app/useEscapeToClose'
-import type { VisualObservation, VisualProfile } from '../connection/protocol'
+import { useEscapeToClose } from '@/app/useEscapeToClose'
+import type { VisualObservation, VisualProfile } from '@/connection/protocol'
 
 /** Nombre de cada campo en la interfaz. */
 const FIELD_LABELS: Record<keyof VisualObservation, string> = {

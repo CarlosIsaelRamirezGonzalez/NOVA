@@ -14,7 +14,6 @@ from aiohttp import ClientSession
 from nova.server.browser import BrowserRemote
 from nova.server.greetings import Greeter
 from nova.server.photos import PhotoTaker
-from nova.server.presentation import Presenter
 from nova.server.screens import ClientSocket, Screens, send
 from nova.server.texts import TURN_FAILED_MESSAGE
 from services.agents.agm import AgentManager
@@ -148,7 +147,6 @@ class TurnRunner:
         photos: PhotoTaker,
         browser: BrowserRemote,
         greeter: Greeter,
-        presenter: Presenter | None,
         session: SessionProvider,
         after_turn: Callable[[], None] | None = None,
     ) -> None:
@@ -160,7 +158,6 @@ class TurnRunner:
             photos: Pide fotos.
             browser: Usa el navegador.
             greeter: Saludos y su audio guardado.
-            presenter: Da la presentación, si está disponible.
             session: Da la sesión HTTP compartida.
             after_turn: Se llama al terminar bien cada respuesta; la web sube ahí la memoria.
         """
@@ -169,7 +166,6 @@ class TurnRunner:
         self.photos = photos
         self.browser = browser
         self.greeter = greeter
-        self.presenter = presenter
         self.session = session
         self.after_turn = after_turn
         self.lock = asyncio.Lock()
@@ -205,13 +201,10 @@ class TurnRunner:
 
         async with self.lock:
             try:
-                if self.presenter and self.presenter.is_requested(text):
-                    await self.presenter.present(self.session(), socket, text, output.token, output.emotion)
-                else:
-                    turn = TurnInput(
-                        text=text, camera_on=camera_on, spoken=spoken, voice=voice, from_panel=browser_on
-                    )
-                    await self.agent.run_turn(self.session(), turn, output)
+                turn = TurnInput(
+                    text=text, camera_on=camera_on, spoken=spoken, voice=voice, from_panel=browser_on
+                )
+                await self.agent.run_turn(self.session(), turn, output)
                 await send(socket, DoneEvent())
                 if self.after_turn:
                     self.after_turn()

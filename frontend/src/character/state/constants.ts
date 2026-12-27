@@ -1,6 +1,6 @@
 /** Medidas y tiempos de la animación de Nova: el lienzo, el giro, el mareo, el saludo y el baile. */
 
-import { hex } from '../pixelBuffer'
+import { hex } from '@/character/pixelBuffer'
 
 /** Lado del lienzo en píxeles reales. */
 export const CANVAS_SIZE = 160

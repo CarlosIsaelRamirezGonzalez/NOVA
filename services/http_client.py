@@ -16,7 +16,8 @@ def create_http_session() -> ClientSession:
     esto las conexiones HTTPS fallan.
 
     Returns:
-        Una sesión HTTP lista para usarse.
+        Una sesión HTTP lista para usarse. Ejemplo:
+        `ClientSession(connector=TCPConnector(ssl=<contexto TLS con los certificados de certifi>))`.
     """
     tls_context = ssl.create_default_context(cafile=certifi.where())
     return ClientSession(connector=TCPConnector(ssl=tls_context))
@@ -26,9 +27,10 @@ def create_anthropic_client(api_key: str) -> AsyncAnthropic:
     """Crea el cliente de la API de Anthropic.
 
     Args:
-        api_key: Clave secreta de Anthropic.
+        api_key: Clave secreta de Anthropic. Ejemplo: `"sk-ant-api03-..."`.
 
     Returns:
-        Un cliente listo para usarse; hay que cerrarlo al apagar.
+        Un cliente listo para usarse; hay que cerrarlo al apagar. Ejemplo:
+        `AsyncAnthropic(api_key="sk-ant-api03-...", timeout=60.0)`.
     """
     return AsyncAnthropic(api_key=api_key, timeout=CLAUDE_TIMEOUT_SECONDS)

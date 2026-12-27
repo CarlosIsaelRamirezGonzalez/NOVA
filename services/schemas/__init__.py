@@ -56,7 +56,6 @@ from services.schemas.common import (
 )
 from services.schemas.desktop import (
     FrontApp,
-    SlideBrief,
     WriteResult,
     WritingDraft,
 )
@@ -222,7 +221,6 @@ __all__ = [
     "Memory",
     "VectorHit",
     "SyncSettings",
-    "SlideBrief",
     "FrontApp",
     "WritingDraft",
     "WriteResult",

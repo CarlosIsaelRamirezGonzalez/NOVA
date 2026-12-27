@@ -103,6 +103,7 @@ class Memory(BaseModel):
 
         Returns:
             La intensidad de la emoción más fuerte, o 0 si Nova estaba en calma.
+            Ejemplo: `0.8`.
         """
         return max((item.intensity for item in self.emotions.components), default=0.0)
 

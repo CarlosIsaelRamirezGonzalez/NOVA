@@ -1,16 +1,16 @@
 /** Un paso de la simulación, en fases que corren siempre en el mismo orden. */
 
-import { blendWeights, EMOTIONS, dominantEmotion, NUMERIC_POSE_KEYS, type Pose } from '../emotions'
-import { mix } from '../pixelBuffer'
-import { blendRamp, performEmotions, targetPose } from './pose'
-import { type NovaInput, type NovaState } from './types'
-import { poke, startSpin, trackShaking } from './gestures'
-import { APPEAR_SECONDS, CANVAS_SIZE, DANCE_BEAT, DANCE_JUMP, DANCE_SECONDS, DANCE_SPIN_AT, DANCE_THRESHOLD, HEAD_Y, NOTE_COLORS, WAVE_ARM } from './constants'
-import { approach, clamp, random } from './math'
-import { emit } from './particles'
-import { type Acting, type StepContext } from './stepContext'
-import { drift, floatAndBlink, lookAround, turnAround } from './motion'
-import { emitParticles } from './emission'
+import { blendWeights, EMOTIONS, dominantEmotion, NUMERIC_POSE_KEYS, type Pose } from '@/character/emotions'
+import { mix } from '@/character/pixelBuffer'
+import { blendRamp, performEmotions, targetPose } from '@/character/state/pose'
+import { type NovaInput, type NovaState } from '@/character/state/types'
+import { poke, startSpin, trackShaking } from '@/character/state/gestures'
+import { APPEAR_SECONDS, CANVAS_SIZE, DANCE_BEAT, DANCE_JUMP, DANCE_SECONDS, DANCE_SPIN_AT, DANCE_THRESHOLD, HEAD_Y, NOTE_COLORS, WAVE_ARM } from '@/character/state/constants'
+import { approach, clamp, random } from '@/character/state/math'
+import { emit } from '@/character/state/particles'
+import { type Acting, type StepContext } from '@/character/state/stepContext'
+import { drift, floatAndBlink, lookAround, turnAround } from '@/character/state/motion'
+import { emitParticles } from '@/character/state/emission'
 
 /**
  * Avanza la simulación un paso: pose, brazos, mirada, flotación y partículas.

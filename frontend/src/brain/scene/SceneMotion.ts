@@ -1,8 +1,8 @@
 /** Lo que se mueve en la escena del cerebro en cada cuadro. */
 
 import * as THREE from 'three'
-import { RECALL_GLOW_MS, RECALL_SPIKE_MS, AMBIENT_SPIKE_MS, GROWTH_MS, ReversedCurve } from './shared'
-import { SceneNetwork } from './SceneNetwork'
+import { RECALL_GLOW_MS, RECALL_SPIKE_MS, AMBIENT_SPIKE_MS, GROWTH_MS, ReversedCurve } from '@/brain/scene/shared'
+import { SceneNetwork } from '@/brain/scene/SceneNetwork'
 
 /** El movimiento de cada cuadro: los impulsos, el brillo de las neuronas y la cámara. */
 export abstract class SceneMotion extends SceneNetwork {

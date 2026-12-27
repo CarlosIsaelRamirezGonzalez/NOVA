@@ -1,10 +1,10 @@
 /** La línea de estado bajo Nova: qué hace, qué siente, y los botones de cámara, micrófono y vistas. */
 
 import type { ReactNode } from 'react'
-import type { Activity, EmotionBlend } from '../character/emotions'
-import { describeBlend } from '../character/emotions'
-import type { ListenState } from '../connection/protocol'
-import { LISTEN_LABELS, STATUS } from './display'
+import type { Activity, EmotionBlend } from '@/character/emotions'
+import { describeBlend } from '@/character/emotions'
+import type { ListenState } from '@/connection/protocol'
+import { LISTEN_LABELS, STATUS } from '@/app/display'
 
 // Estilo de los botones redondos de la barra.
 const PILL = 'rounded-full border border-line px-3 py-1 font-pixel text-sm text-cream outline-none hover:bg-panel focus-visible:border-glow disabled:opacity-40'

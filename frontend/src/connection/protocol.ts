@@ -5,9 +5,9 @@
  * (`services/schemas.py`). Cambiar algo aquí exige cambiarlo allá.
  */
 
-import type { BrowserAction, BrowserResult } from '../browser/actions'
-import type { Gesture } from '../camera/gestures'
-import type { EmotionComponent } from '../character/emotions'
+import type { BrowserAction, BrowserResult } from '@/browser/actions'
+import type { Gesture } from '@/camera/gestures'
+import type { EmotionComponent } from '@/character/emotions'
 
 /** Un recuerdo de Nova, tal como lo envía el servidor. */
 export type BrainMemory = {

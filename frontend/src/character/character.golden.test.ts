@@ -6,10 +6,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { Activity, EmotionBlend } from './emotions'
-import { createNovaState, flinch, poke, showBack, soothe, startDance, startSpin, startWave, stepNova, type NovaInput, type NovaState } from './novaState'
-import { PixelBuffer } from './pixelBuffer'
-import { renderNova } from './renderNova'
+import type { Activity, EmotionBlend } from '@/character/emotions'
+import { createNovaState, flinch, poke, showBack, soothe, startDance, startSpin, startWave, stepNova, type NovaInput, type NovaState } from '@/character/novaState'
+import { PixelBuffer } from '@/character/pixelBuffer'
+import { renderNova } from '@/character/renderNova'
 
 const FRAME_SECONDS = 1 / 30
 const FRAMES = 150

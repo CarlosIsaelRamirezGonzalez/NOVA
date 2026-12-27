@@ -20,9 +20,9 @@ class ChunkingService:
 
         Args:
             first_chunk_words: Palabras tras las que la primera frase se puede cortar en una
-                coma, para que Nova empiece a hablar antes.
+                coma, para que Nova empiece a hablar antes. Ejemplo: `6`.
             max_chunk_words: Palabras tras las que se corta en una coma aunque la oración siga,
-                para que un párrafo sin puntos no retrase demasiado la voz.
+                para que un párrafo sin puntos no retrase demasiado la voz. Ejemplo: `45`.
         """
         self.first_chunk_words = first_chunk_words
         self.max_chunk_words = max_chunk_words
@@ -33,10 +33,12 @@ class ChunkingService:
         """Procesa un token nuevo.
 
         Args:
-            token: Fragmento de texto recibido del modelo.
+            token: Fragmento de texto recibido del modelo. Ejemplo:
+                `"Claro, ya lo busco. Dame"`.
 
         Returns:
-            Las frases que quedaron completas; vacía si aún no hay ninguna.
+            Las frases que quedaron completas; vacía si aún no hay ninguna. Ejemplo:
+            `["Claro, ya lo busco."]`, y `"Dame"` se queda esperando.
         """
         self.buffer += token
         chunks: list[str] = []
@@ -52,7 +54,7 @@ class ChunkingService:
         """Libera lo que quedó acumulado al terminar la respuesta.
 
         Returns:
-            El texto restante, o `None` si no queda nada.
+            El texto restante, o `None` si no queda nada. Ejemplo: `"Dame"`.
         """
         text = self.buffer.strip()
         self.buffer = ""
@@ -65,7 +67,8 @@ class ChunkingService:
         """Busca dónde cortar el texto acumulado.
 
         Returns:
-            La posición del corte, o `None` si todavía hay que esperar.
+            La posición del corte, o `None` si todavía hay que esperar. Ejemplo: `6`
+            para `"Hola. ¿Cómo"`.
         """
         # Prefiere el final de una oración.
         for match in SENTENCE_END.finditer(self.buffer):
@@ -87,9 +90,10 @@ class ChunkingService:
         """Comprueba que no quede abierta una marca de voz como `<emphasis>`.
 
         Args:
-            text: Fragmento que se quiere liberar.
+            text: Fragmento que se quiere liberar. Ejemplo:
+                `"<emphasis>muy</emphasis> bien."`.
 
         Returns:
-            Si cada marca abierta ya se cerró.
+            Si cada marca abierta ya se cerró. Ejemplo: `True`.
         """
         return len(OPENING_TAG.findall(text)) <= len(CLOSING_TAG.findall(text))

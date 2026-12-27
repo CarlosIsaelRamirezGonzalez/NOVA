@@ -1,4 +1,9 @@
-# Solo para desarrollo: las pruebas. La app se instala con requirements.txt.
+# Solo para desarrollo: las pruebas y los scripts. La app se instala con requirements.txt.
 -r requirements.txt
 pytest==9.2.0
 pytest-asyncio==1.5.0
+# Genera docs/Nova.pptx con scripts/build_presentation.py.
+python-pptx==1.0.2
+# La versión web, para correrla y probarla en local; en Vercel se instala desde pyproject.toml.
+fastapi==0.162.0
+uvicorn[standard]==0.54.0

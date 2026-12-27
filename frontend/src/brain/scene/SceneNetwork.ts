@@ -2,10 +2,10 @@
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, forceZ } from 'd3-force-3d'
 import * as THREE from 'three'
-import type { Brain, BrainMemory } from '../../connection/protocol'
-import { GROWTH_MS, SOMA_RADIUS, IMPORTANCE_RADIUS, TISSUE_MIN_RADIUS, EMOTION_COLORS, type LayoutNode, type LayoutLink, type Neuron, type Axon, seededRandom, randomDirection, dominantEmotion } from './shared'
-import { buildSomaGeometry, buildDendritesGeometry } from './geometry'
-import { SceneBase } from './SceneBase'
+import type { Brain, BrainMemory } from '@/connection/protocol'
+import { GROWTH_MS, SOMA_RADIUS, IMPORTANCE_RADIUS, TISSUE_MIN_RADIUS, EMOTION_COLORS, type LayoutNode, type LayoutLink, type Neuron, type Axon, seededRandom, randomDirection, dominantEmotion } from '@/brain/scene/shared'
+import { buildSomaGeometry, buildDendritesGeometry } from '@/brain/scene/geometry'
+import { SceneBase } from '@/brain/scene/SceneBase'
 
 /** Las neuronas y los axones: los crea, los acomoda y los quita conforme cambian los recuerdos. */
 export abstract class SceneNetwork extends SceneBase {

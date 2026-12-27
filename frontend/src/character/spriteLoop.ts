@@ -1,10 +1,10 @@
 /** El bucle de la animación: a 30 cuadros por segundo, reacciona, simula y dibuja a Nova. */
 
-import type { Activity, EmotionBlend } from './emotions'
-import { CANVAS_SIZE, flinch, poke, soothe, startWave, stepNova, type NovaState } from './novaState'
-import { PixelBuffer } from './pixelBuffer'
-import { renderNova } from './renderNova'
-import { dragBridge, type SpriteInput } from './spriteInput'
+import type { Activity, EmotionBlend } from '@/character/emotions'
+import { CANVAS_SIZE, flinch, poke, soothe, startWave, stepNova, type NovaState } from '@/character/novaState'
+import { PixelBuffer } from '@/character/pixelBuffer'
+import { renderNova } from '@/character/renderNova'
+import { dragBridge, type SpriteInput } from '@/character/spriteInput'
 
 // Ritmo de animación y calibración de la voz.
 const FRAME_SECONDS = 1 / 30

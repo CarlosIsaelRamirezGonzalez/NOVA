@@ -1,11 +1,11 @@
 /** Hook de la cámara: enciende el video, toma fotos y detecta la cara en el equipo. */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import type { EmotionBlend } from '../character/emotions'
-import { CameraWatcher, type FacePosition, type Observation } from './CameraWatcher'
-import type { Gesture } from './gestures'
+import type { EmotionBlend } from '@/character/emotions'
+import { CameraWatcher, type FacePosition, type Observation } from '@/camera/CameraWatcher'
+import type { Gesture } from '@/camera/gestures'
 
-export type { FacePosition } from './CameraWatcher'
+export type { FacePosition } from '@/camera/CameraWatcher'
 
 /** Tiempo para que la cámara ajuste la luz: la primera imagen suele salir oscura. */
 const ONE_SHOT_SETTLE_MS = 900

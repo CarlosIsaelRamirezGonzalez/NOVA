@@ -137,7 +137,7 @@ def build_components(deck: Presentation) -> None:
     add_viewpoint(slide, "ISO 42010 · C4 nivel 3 · Inquietud: ¿qué responsabilidad tiene cada módulo y de quién depende?")
     layers = (
         Item("Transporte", "server.py (aiohttp) · web/app.py (FastAPI) · socket_adapter · session"),
-        Item("Orquestación", "AgentManager · BrowserAgent · ReportService · DesktopWriter · WebSearchService · PresentationService"),
+        Item("Orquestación", "AgentManager · BrowserAgent · ReportService · DesktopWriter · WebSearchService"),
         Item("Tubería de respuesta", "EmotionTagFilter · NameFilter · ChunkingService · SpeechPipeline"),
         Item("Contexto y memoria", "MemoryService · MemoryStore · VectorIndex · EmotionalState · VisualMemory · FaceIdentity · VoiceIdentity"),
         Item("Periferia", "LLMService · TTSService · ListeningService · SoundEventService · mac_desktop"),

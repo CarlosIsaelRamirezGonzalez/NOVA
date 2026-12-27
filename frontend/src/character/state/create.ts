@@ -1,8 +1,8 @@
 /** El estado inicial de Nova: tranquila, de frente y a punto de aparecer. */
 
-import { EMOTIONS, type Emotion } from '../emotions'
-import { POSES } from '../poses'
-import { type NovaState } from './types'
+import { EMOTIONS, type Emotion } from '@/character/emotions'
+import { POSES } from '@/character/poses'
+import { type NovaState } from '@/character/state/types'
 
 /**
  * Crea el estado inicial, con Nova tranquila y aún sin materializarse.

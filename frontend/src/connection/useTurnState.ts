@@ -1,8 +1,8 @@
 /** El estado del turno de conversación tal como lo ve la interfaz. */
 
 import { useCallback, useRef, useState } from 'react'
-import { addMessage, markInterrupted, type Message } from '../chat/messages'
-import type { Phase, WebSearchStage } from './turn'
+import { addMessage, markInterrupted, type Message } from '@/chat/messages'
+import type { Phase, WebSearchStage } from '@/connection/turn'
 
 /**
  * Guarda la fase del turno, el chat, los contadores de reacciones y lo pendiente del navegador.

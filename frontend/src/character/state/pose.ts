@@ -1,11 +1,11 @@
 /** La pose a la que va Nova según lo que siente y hace, y los gestos propios de cada emoción. */
 
-import { blendPoses, type FlameRamp, type Pose } from '../emotions'
-import { hex, mix } from '../pixelBuffer'
-import { type NovaInput, type NovaState } from './types'
-import { CANVAS_SIZE, HEAD_Y } from './constants'
-import { emit } from './particles'
-import { random } from './math'
+import { blendPoses, type FlameRamp, type Pose } from '@/character/emotions'
+import { hex, mix } from '@/character/pixelBuffer'
+import { type NovaInput, type NovaState } from '@/character/state/types'
+import { CANVAS_SIZE, HEAD_Y } from '@/character/state/constants'
+import { emit } from '@/character/state/particles'
+import { random } from '@/character/state/math'
 
 /**
  * Calcula los gestos propios de cada emoción, en proporción a lo que pesa en la mezcla.

@@ -4,13 +4,10 @@ Las piezas que usan librerías de la Mac se importan solo al encenderlas, para q
 no las necesite.
 """
 
-from typing import TYPE_CHECKING
-
 from anthropic import AsyncAnthropic
 
 from config import Config
 from nova.prompts.nova_prompts import NOVA_AVATAR_INSTRUCTIONS, NOVA_SYSTEM_PROMPT
-from nova.server.presentation import PRESENTATION_DECK
 from services.agents.agm import AgentManager
 from services.agents.browser_service import BrowserAgent
 from services.agents.llms_service import LLMService
@@ -26,9 +23,6 @@ from services.context.usage_service import UsageService
 from services.context.visual_memory_service import VisualMemoryService
 from services.schemas import ServerFeatures
 from services.voice.tts_service import TTSService
-
-if TYPE_CHECKING:
-    from services.agents.presentation_service import PresentationService
 
 
 def ambient_camera(config: Config, features: ServerFeatures) -> bool:
@@ -124,20 +118,3 @@ def build_memory(config: Config, features: ServerFeatures, store: MemoryStore, a
         memory.vault = ObsidianVault(config.vault_path)
     agent.memory = memory
     return memory
-
-
-def build_presentation_talk(features: ServerFeatures, agent: AgentManager) -> "PresentationService | None":
-    """Prepara "preséntate", solo en la Mac y si la presentación ya se generó.
-
-    Args:
-        features: Piezas encendidas.
-        agent: Aporta el modelo y la voz.
-
-    Returns:
-        El servicio de la presentación, o `None` si no aplica.
-    """
-    if not features.desktop or not PRESENTATION_DECK.is_file():
-        return None
-    from services.agents.presentation_service import PresentationService
-
-    return PresentationService(agent.llm, agent.tts, agent.model, PRESENTATION_DECK)

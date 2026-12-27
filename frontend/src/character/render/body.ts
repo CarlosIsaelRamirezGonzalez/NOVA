@@ -1,9 +1,9 @@
 /** El cuerpo de Nova: el portal de donde aparece, el torso, los brazos y la compu. */
 
-import { hex, mix, pack, PixelBuffer, type RGB } from '../pixelBuffer'
-import { CANVAS_SIZE, type NovaState } from '../novaState'
-import { CHEST, LAPTOP_LID, LAPTOP_LID_LIGHT, LAVENDER, LAVENDER_DARK, LETTER_N, OUTLINE, PORTAL_BRIGHT, PORTAL_DARK, PORTAL_MID, SCREEN_LIGHT, TAIL, TAIL_DARK, WHITE, WHITE_SOFT } from './palette'
-import { ARM_REACH, BODY_RADIUS, MIN_VISIBLE, SHOULDER_ANGLE, onRound, profileAmount } from './geometry'
+import { hex, mix, pack, PixelBuffer, type RGB } from '@/character/pixelBuffer'
+import { CANVAS_SIZE, type NovaState } from '@/character/novaState'
+import { CHEST, LAPTOP_LID, LAPTOP_LID_LIGHT, LAVENDER, LAVENDER_DARK, LETTER_N, OUTLINE, PORTAL_BRIGHT, PORTAL_DARK, PORTAL_MID, SCREEN_LIGHT, TAIL, TAIL_DARK, WHITE, WHITE_SOFT } from '@/character/render/palette'
+import { ARM_REACH, BODY_RADIUS, MIN_VISIBLE, SHOULDER_ANGLE, onRound, profileAmount } from '@/character/render/geometry'
 
 /**
  * Dibuja el portal del suelo y los rayos que suben de él.

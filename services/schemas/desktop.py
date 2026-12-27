@@ -1,21 +1,9 @@
-"""Lo que Nova hace en la Mac: escribir en la app al frente y presentar en Keynote."""
+"""Lo que Nova hace en la Mac: escribir en la app al frente."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from services.schemas.common import WriteStatus
-
-
-class SlideBrief(BaseModel):
-    """Lo que Nova debe contar en una diapositiva de su presentación.
-
-    Attributes:
-        title: Título de la diapositiva.
-        points: Hechos que puede usar al hablar de ella.
-    """
-
-    title: str
-    points: str
 
 
 class FrontApp(BaseModel):

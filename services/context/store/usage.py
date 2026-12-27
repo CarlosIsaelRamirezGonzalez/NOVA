@@ -34,7 +34,8 @@ class UsageTable(Database):
         """Suma el gasto por día y servicio.
 
         Args:
-            first_day: Primer día que se incluye, en formato `YYYY-MM-DD`.
+            first_day: Primer día que se incluye, en formato `YYYY-MM-DD`. Ejemplo:
+                `"2026-11-28"`.
 
         Returns:
             Una fila por cada día y servicio que tuvieron gasto.

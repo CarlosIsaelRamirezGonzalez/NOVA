@@ -2,8 +2,8 @@
 
 import type { ForceLink, ForceNode } from 'd3-force-3d'
 import * as THREE from 'three'
-import type { BrainMemory } from '../../connection/protocol'
-import type { Emotion } from '../../character/emotions'
+import type { BrainMemory } from '@/connection/protocol'
+import type { Emotion } from '@/character/emotions'
 
 /** Cuánto dura encendido un recuerdo después de que Nova lo usa. */
 export const RECALL_GLOW_MS = 8000

@@ -1,7 +1,7 @@
 /** Lo que siente Nova en la interfaz: llega del servidor y se desvanece poco a poco. */
 
 import { useCallback, useEffect, useState } from 'react'
-import { EMOTIONS, type EmotionBlend, type EmotionComponent } from './emotions'
+import { EMOTIONS, type EmotionBlend, type EmotionComponent } from '@/character/emotions'
 
 // Igual que en el backend: lo que siente pierde la mitad de su fuerza cada minuto.
 const EMOTION_HALF_LIFE_MS = 60000

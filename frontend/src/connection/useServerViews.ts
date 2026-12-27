@@ -1,7 +1,7 @@
 /** Las vistas que no son conversación: el cerebro, los gastos, "Cómo te ve" y qué puede el servidor. */
 
 import { useCallback, useState } from 'react'
-import type { Brain, Capabilities, ClientMessage, Recall, ServerEvent, Usage, VisualProfile } from './protocol'
+import type { Brain, Capabilities, ClientMessage, Recall, ServerEvent, Usage, VisualProfile } from '@/connection/protocol'
 
 /**
  * Guarda lo que muestra cada vista y las peticiones para llenarla o borrar algo.

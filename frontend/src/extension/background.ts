@@ -6,7 +6,7 @@
  * el panel esté cerrado. Si la Mac no tiene a Nova abierta, lo vuelve a intentar cada minuto.
  */
 
-import { runBrowserAction, type BrowserAction } from '../browser/actions'
+import { runBrowserAction, type BrowserAction } from '@/browser/actions'
 
 const MAC_SERVER = 'ws://127.0.0.1:8787/browser'
 const RECONNECT_ALARM = 'nova-mac-reconnect'

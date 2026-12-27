@@ -15,10 +15,11 @@ def strip_name(text: str) -> str:
     """Quita los vocativos de un texto completo.
 
     Args:
-        text: Texto de Nova.
+        text: Texto de Nova. Ejemplo: `"Gracias, Carlos."`.
 
     Returns:
         El texto sin los vocativos; si mi nombre va en otra función, como "Carlos tiene", se queda.
+        Ejemplo: `"Gracias."`.
     """
     without_trailing = TRAILING_NAME.sub("", text)
     return LEADING_NAME.sub(lambda match: match.group(1) + match.group(2).upper(), without_trailing)
@@ -36,10 +37,11 @@ class NameFilter:
         """Procesa un fragmento.
 
         Args:
-            token: Fragmento recibido del modelo.
+            token: Fragmento recibido del modelo. Ejemplo: `"Gracias, Carl"`.
 
         Returns:
-            El texto que ya se puede liberar.
+            El texto que ya se puede liberar. Ejemplo: `"Gracias"`; `", Carl"` se retiene
+            por si sigue el nombre.
         """
         self.pending += token
         cleaned = self._clean(self.pending)
@@ -58,7 +60,7 @@ class NameFilter:
         """Libera lo pendiente al terminar.
 
         Returns:
-            El resto del texto, ya limpio.
+            El resto del texto, ya limpio. Ejemplo: `", Carl"` si la respuesta terminó ahí.
         """
         text = self._clean(self.pending)
         self.pending = ""
@@ -68,10 +70,10 @@ class NameFilter:
         """Limpia un pedazo, recordando si va al inicio de una frase.
 
         Args:
-            text: Texto pendiente.
+            text: Texto pendiente. Ejemplo: `"Carlos, mira esto."`.
 
         Returns:
-            El texto sin vocativos.
+            El texto sin vocativos. Ejemplo: `"Mira esto."` al inicio de una frase.
         """
         # Un marcador al frente deja ver si el pedazo empieza una frase, sin dejarlo en el resultado.
         marker = "\n" if self.at_start else ""

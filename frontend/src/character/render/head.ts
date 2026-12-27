@@ -1,9 +1,9 @@
 /** La cabeza de Nova: el casco, el visor, los ojos y lo que siente dentro del visor. */
 
-import { hex, mix, pack, PixelBuffer } from '../pixelBuffer'
-import { type NovaState } from '../novaState'
-import { EYE_ANGLE, FACE_TURN, GEM_TURN, HEAD_RADIUS, HELMET_RX, HELMET_RY, MIN_VISIBLE, MIN_VISOR_HALF, VISOR_ANGLE, VISOR_PROFILE_ANGLE, VISOR_RY, onRound, profileAmount, wrapYaw } from './geometry'
-import { LAVENDER, OUTLINE, SCREEN_LIGHT, VISOR, VISOR_EDGE, WHITE, WHITE_SOFT } from './palette'
+import { hex, mix, pack, PixelBuffer } from '@/character/pixelBuffer'
+import { type NovaState } from '@/character/novaState'
+import { EYE_ANGLE, FACE_TURN, GEM_TURN, HEAD_RADIUS, HELMET_RX, HELMET_RY, MIN_VISIBLE, MIN_VISOR_HALF, VISOR_ANGLE, VISOR_PROFILE_ANGLE, VISOR_RY, onRound, profileAmount, wrapYaw } from '@/character/render/geometry'
+import { LAVENDER, OUTLINE, SCREEN_LIGHT, VISOR, VISOR_EDGE, WHITE, WHITE_SOFT } from '@/character/render/palette'
 
 /**
  * Dibuja un ojo mareado, en espiral.

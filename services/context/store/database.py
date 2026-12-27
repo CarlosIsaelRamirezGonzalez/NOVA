@@ -105,7 +105,7 @@ class Database:
         """Abre la base de datos y la crea si no existe.
 
         Args:
-            path: Archivo de la base de datos.
+            path: Archivo de la base de datos. Ejemplo: `Path(".../Nova/data/nova_synced.db")`.
             clock: Reloj en segundos reales; se puede sustituir en las pruebas.
             sync: Base en la nube que se mantiene al día; sin ella, todo se queda en este equipo.
         """
@@ -132,7 +132,7 @@ class Database:
         """Abre la conexión, local o sincronizada con la nube.
 
         Args:
-            path: Archivo de la base de datos.
+            path: Archivo de la base de datos. Ejemplo: `Path(".../Nova/data/nova_synced.db")`.
             sync: Base en la nube, si hay.
 
         Returns:
@@ -156,6 +156,7 @@ class Database:
         Args:
             erase_local_traces: Rehace la copia local; se usa después de olvidar algo, porque el
                 registro de cambios de la sincronización guarda el texto aunque se borre la fila.
+                Ejemplo: `True`.
         """
         if not self.is_synced:
             return
@@ -178,7 +179,7 @@ class Database:
         contestaría con una conversación vieja.
 
         Returns:
-            Si llegó algo nuevo. Sin nube o sin red, `False`.
+            Si llegó algo nuevo. Sin nube o sin red, `False`. Ejemplo: `True`.
         """
         if not self.is_synced:
             return False
@@ -208,8 +209,9 @@ class Database:
 
         Args:
             table: Tabla con la columna `content`; siempre es un nombre fijo de este archivo.
-            where: Condición de las filas, con marcadores `?`.
-            parameters: Valores de los marcadores.
+                Ejemplo: `"memories"`.
+            where: Condición de las filas, con marcadores `?`. Ejemplo: `"id = ?"`.
+            parameters: Valores de los marcadores. Ejemplo: `[42]`.
         """
         self.connection.execute(
             f"UPDATE {table} SET content = "

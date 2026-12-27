@@ -7,16 +7,16 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Gesture } from '../camera/gestures'
-import { useEmotionBlend } from '../character/useEmotionBlend'
-import { useListening } from '../listening/useListening'
-import { VoicePlayer } from '../voice/VoicePlayer'
-import { NovaConnection, type Reply } from './NovaConnection'
-import type { ClientMessage, ServerEvent } from './protocol'
-import { IS_EXTENSION } from './server'
-import { dispatchServerEvent, type TurnHandlers } from './turnEvents'
-import { useServerViews } from './useServerViews'
-import { useTurnState } from './useTurnState'
+import type { Gesture } from '@/camera/gestures'
+import { useEmotionBlend } from '@/character/useEmotionBlend'
+import { useListening } from '@/listening/useListening'
+import { VoicePlayer } from '@/voice/VoicePlayer'
+import { NovaConnection, type Reply } from '@/connection/NovaConnection'
+import type { ClientMessage, ServerEvent } from '@/connection/protocol'
+import { IS_EXTENSION } from '@/connection/server'
+import { dispatchServerEvent, type TurnHandlers } from '@/connection/turnEvents'
+import { useServerViews } from '@/connection/useServerViews'
+import { useTurnState } from '@/connection/useTurnState'
 
 /**
  * Gestiona la conexión con el backend, la reproducción de la voz y el estado del chat.

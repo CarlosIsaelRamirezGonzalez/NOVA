@@ -1,7 +1,7 @@
 /** El WebSocket con el servidor: abrirlo, autenticarse, reconectarse y mandar mensajes. */
 
-import type { ClientMessage, ServerEvent } from './protocol'
-import { IS_EXTENSION, readToken, saveToken, socketUrl } from './server'
+import type { ClientMessage, ServerEvent } from '@/connection/protocol'
+import { IS_EXTENSION, readToken, saveToken, socketUrl } from '@/connection/server'
 
 const RECONNECT_MS = 1500
 // El servidor web cierra con este código si la sesión venció: hay que volver a pedir la contraseña.

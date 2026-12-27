@@ -1,7 +1,7 @@
 /** Los tipos de la simulación: lo que entra en cada paso, lo que se conserva entre cuadros y las partículas. */
 
-import { type Activity, type Emotion, type EmotionBlend, type Pose } from '../emotions'
-import { type RGB } from '../pixelBuffer'
+import { type Activity, type Emotion, type EmotionBlend, type Pose } from '@/character/emotions'
+import { type RGB } from '@/character/pixelBuffer'
 
 /** Tipos de partícula que puede soltar Nova. */
 type ParticleKind = 'star' | 'dot' | 'drop' | 'ember' | 'question' | 'scribble' | 'steam' | 'note'

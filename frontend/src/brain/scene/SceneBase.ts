@@ -6,9 +6,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import type { Recall } from '../../connection/protocol'
-import { MAX_SPIKES, NIGHT_COLOR, TISSUE_COLOR, TISSUE_NEURONS, TISSUE_MIN_RADIUS, type Neuron, type Axon, type Spike, seededRandom } from './shared'
-import { buildDotTexture, buildTissuePoints, connectTissue } from './geometry'
+import type { Recall } from '@/connection/protocol'
+import { MAX_SPIKES, NIGHT_COLOR, TISSUE_COLOR, TISSUE_NEURONS, TISSUE_MIN_RADIUS, type Neuron, type Axon, type Spike, seededRandom } from '@/brain/scene/shared'
+import { buildDotTexture, buildTissuePoints, connectTissue } from '@/brain/scene/geometry'
 
 /** Base de la escena: el motor de dibujo, la cámara, el tejido de fondo y la limpieza. */
 export abstract class SceneBase {

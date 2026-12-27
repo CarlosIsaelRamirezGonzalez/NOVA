@@ -1,14 +1,11 @@
 """Genera `docs/Nova.pptx`, la presentación que documenta a Nova.
 
-Es la que Nova abre cuando le digo "preséntate". Necesita `python-pptx` y `Pillow`, que no están
-en `requirements.txt` porque solo se usan aquí. El guion que Nova sigue al presentar está en
-`services/agents/presentation_outline.py`, con una entrada por diapositiva:
+Necesita `python-pptx`, que está en `requirements-dev.txt` porque solo se usa aquí:
 
-    pip install python-pptx pillow
+    .venv/bin/python -m pip install -r requirements-dev.txt
     python scripts/build_presentation.py
 """
 
-import sys
 from functools import partial
 from pathlib import Path
 
@@ -37,12 +34,7 @@ from presentation_deck.slides_opening import (
     build_standards,
     build_timeline,
 )
-from presentation_deck.style import OUTPUT, ROOT, SLIDE_HEIGHT, SLIDE_WIDTH
-
-# El guion de Nova vive con el código del servidor.
-sys.path.insert(0, str(ROOT))
-
-from services.agents.presentation_outline import SLIDES  # noqa: E402
+from presentation_deck.style import OUTPUT, SLIDE_HEIGHT, SLIDE_WIDTH
 
 
 def build() -> Path:
@@ -61,8 +53,6 @@ def build() -> Path:
         build_data, build_deployment, build_quality, build_decisions, build_failures, build_closing,
     )
     # Sin notas del presentador: Keynote rechaza el archivo si python-pptx las agrega.
-    if len(builders) != len(SLIDES):
-        raise ValueError("El guion de Nova debe tener una entrada por diapositiva.")
     for builder in builders:
         builder(deck)
     deck.core_properties.title = "Nova · Documentación del proyecto"

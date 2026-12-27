@@ -1,10 +1,10 @@
 /** Las partículas de ambiente: estrellas, gotas, chispas y notas según lo que siente. */
 
-import { type Emotion } from '../emotions'
-import { hex, type RGB } from '../pixelBuffer'
-import { type NovaState, type Particle } from './types'
-import { MAX_PARTICLES } from './constants'
-import { random } from './math'
+import { type Emotion } from '@/character/emotions'
+import { hex, type RGB } from '@/character/pixelBuffer'
+import { type NovaState, type Particle } from '@/character/state/types'
+import { MAX_PARTICLES } from '@/character/state/constants'
+import { random } from '@/character/state/math'
 
 /** Colores de los destellos según la emoción. */
 const STAR_COLORS = {

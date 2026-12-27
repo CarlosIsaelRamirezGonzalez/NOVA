@@ -1,6 +1,6 @@
 /** Lo que hace el usuario con Nova: el cursor que ella mira, y tomarla, arrastrarla o darle clic. */
 
-import { CANVAS_SIZE, poke, showBack, startDance, startSpin, type NovaInput, type NovaState } from './novaState'
+import { CANVAS_SIZE, poke, showBack, startDance, startSpin, type NovaInput, type NovaState } from '@/character/novaState'
 
 // Cuánto dura la sorpresa de un clic.
 const POKE_SECONDS = 0.9

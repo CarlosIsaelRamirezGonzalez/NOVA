@@ -1,9 +1,9 @@
 /** Efectos de la pantalla principal: refrescar los gastos, seguir el chat e interrumpir con Esc. */
 
 import { useEffect, type RefObject } from 'react'
-import type { Message } from '../chat/messages'
-import type { ListenState } from '../connection/protocol'
-import { IS_WIDGET } from './display'
+import type { Message } from '@/chat/messages'
+import type { ListenState } from '@/connection/protocol'
+import { IS_WIDGET } from '@/app/display'
 
 /** Lo que necesitan los efectos de la pantalla. */
 type ScreenOptions = {

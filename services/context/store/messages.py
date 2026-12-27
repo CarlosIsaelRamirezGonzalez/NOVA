@@ -13,7 +13,7 @@ class MessagesTable(Database):
 
         Args:
             role: Quién lo escribió.
-            content: Texto del mensaje.
+            content: Texto del mensaje. Ejemplo: `"¿Qué tal estuvo tu día?"`.
         """
         with self.connection:
             self.connection.execute(
@@ -26,7 +26,7 @@ class MessagesTable(Database):
         """Busca el mensaje más reciente.
 
         Returns:
-            Su identificador, o `None` si no hay mensajes.
+            Su identificador, o `None` si no hay mensajes. Ejemplo: `1842`.
         """
         return self.connection.execute("SELECT MAX(id) FROM messages").fetchone()[0]
 
@@ -41,7 +41,7 @@ class MessagesTable(Database):
         """Lee los mensajes más recientes.
 
         Args:
-            limit: Cuántos mensajes leer como máximo.
+            limit: Cuántos mensajes leer como máximo. Ejemplo: `40`.
 
         Returns:
             Los mensajes, del más antiguo al más reciente.
@@ -59,7 +59,8 @@ class MessagesTable(Database):
         """Busca cuándo escribí por última vez.
 
         Returns:
-            El momento en segundos, o `None` si nunca ha escrito.
+            El momento en segundos, o `None` si nunca ha escrito. Ejemplo: `1798380000.52`
+            (segundos desde 1970, como `time.time()`).
         """
         row = self.connection.execute(
             "SELECT created_at FROM messages WHERE role = 'user' ORDER BY id DESC LIMIT 1"
@@ -71,10 +72,10 @@ class MessagesTable(Database):
         """Borra de la conversación los mensajes que mencionan un término.
 
         Args:
-            term: Palabra específica que hay que eliminar.
+            term: Palabra específica que hay que eliminar. Ejemplo: `"Mariana"`.
 
         Returns:
-            Cuántos mensajes se borraron.
+            Cuántos mensajes se borraron. Ejemplo: `3`.
         """
         pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         with self.connection:
@@ -91,7 +92,7 @@ class MessagesTable(Database):
         """Borra un mensaje y la respuesta que le siguió.
 
         Args:
-            message_id: Mensaje de donde salió un recuerdo.
+            message_id: Mensaje de donde salió un recuerdo. Ejemplo: `1837`.
         """
         next_row = self.connection.execute(
             "SELECT id, role FROM messages WHERE id > ? ORDER BY id LIMIT 1", (message_id,)

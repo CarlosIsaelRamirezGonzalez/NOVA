@@ -1,9 +1,9 @@
 /** Los gestos de Nova: calmarse, marearse al sacudirla, saludar, bailar, girar, voltearse, sobresaltarse y brincar. */
 
-import { hex } from '../pixelBuffer'
-import { type NovaInput, type NovaState } from './types'
-import { emit } from './particles'
-import { CANVAS_SIZE, DIZZY_SECONDS, HEAD_Y, SHAKE_DECAY_PER_SECOND, SHAKE_MIN_SPEED, SHAKE_REVERSALS_TO_DIZZY, SHOW_BACK_SECONDS, WAVE_SECONDS } from './constants'
+import { hex } from '@/character/pixelBuffer'
+import { type NovaInput, type NovaState } from '@/character/state/types'
+import { emit } from '@/character/state/particles'
+import { CANVAS_SIZE, DIZZY_SECONDS, HEAD_Y, SHAKE_DECAY_PER_SECOND, SHAKE_MIN_SPEED, SHAKE_REVERSALS_TO_DIZZY, SHOW_BACK_SECONDS, WAVE_SECONDS } from '@/character/state/constants'
 
 /**
  * Efecto al calmarla: un anillo de destellos suaves que se abre despacio.

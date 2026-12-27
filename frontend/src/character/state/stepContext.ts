@@ -1,6 +1,6 @@
 /** Lo que las fases de un paso se pasan entre sí. */
 
-import { performEmotions } from './pose'
+import { performEmotions } from '@/character/state/pose'
 
 /** Lo que una fase del paso le pasa a las siguientes. */
 export type StepContext = {

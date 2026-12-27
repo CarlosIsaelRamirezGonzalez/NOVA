@@ -1,14 +1,14 @@
 /** Qué hace la interfaz con cada evento del servidor, agrupados por tema. */
 
-import { runBrowserAction } from '../browser/actions'
-import { takeOneShotPhoto } from '../camera/useCamera'
-import type { useEmotionBlend } from '../character/useEmotionBlend'
-import { addGesture, addMessage, appendToken, attachSources, loadHistory } from '../chat/messages'
-import type { useListening } from '../listening/useListening'
-import type { VoicePlayer } from '../voice/VoicePlayer'
-import type { Reply } from './NovaConnection'
-import { TURN_EVENTS, type ServerEvent } from './protocol'
-import type { useTurnState } from './useTurnState'
+import { runBrowserAction } from '@/browser/actions'
+import { takeOneShotPhoto } from '@/camera/useCamera'
+import type { useEmotionBlend } from '@/character/useEmotionBlend'
+import { addGesture, addMessage, appendToken, attachSources, loadHistory } from '@/chat/messages'
+import type { useListening } from '@/listening/useListening'
+import type { VoicePlayer } from '@/voice/VoicePlayer'
+import type { Reply } from '@/connection/NovaConnection'
+import { TURN_EVENTS, type ServerEvent } from '@/connection/protocol'
+import type { useTurnState } from '@/connection/useTurnState'
 
 /** Solo la ventana flotante del escritorio se mueve, aunque el pedido llegue a todas. */
 const IS_WIDGET = new URLSearchParams(location.search).has('widget')

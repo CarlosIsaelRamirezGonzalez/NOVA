@@ -2,6 +2,14 @@
 
 Cada versión tiene una etiqueta de git con el mismo nombre. Para ver una: `git show v0.6.0`.
 
+## Sin publicar · 27 de diciembre de 2026 · Refactorización completa del código
+- Nova se reconstruyó módulo por módulo a partir de la versión anterior, en orden de dependencias, auditando cada pieza: base, esquemas, almacenamiento, voz, memoria y contexto, procesamiento de la respuesta, agentes, servidor, pruebas, scripts, interfaz, app de escritorio, web y extensión. Cada archivo copiado se comparó byte por byte con el original.
+- Se quitó "preséntate": Nova ya no abre Keynote ni explica las diapositivas. Se borraron `PresentationService`, su guion, el control de Keynote y su parte del servidor. `docs/Nova.pptx` y el script que la genera se quedan como documentación.
+- La interfaz importa con el alias `@/` (apunta a `frontend/src`) en lugar de rutas relativas, en los 58 archivos. El validador de TypeScript ahora rechaza un import con `./` o `../` dentro de `frontend/src`.
+- `requirements-dev.txt` lista todo lo que importa el código fuera de la app de la Mac: `python-pptx` para generar la presentación, y FastAPI y Uvicorn para probar la versión web en local (en Vercel se siguen instalando desde `pyproject.toml`).
+- Los docstrings de la base, el almacenamiento, la voz y el procesamiento de la respuesta llevan ejemplos en cada argumento y resultado de tipo simple.
+- Las 36 pruebas de Python, las 6 de la interfaz y los dos validadores de reglas pasan.
+
 ## Sin publicar · 29 de noviembre de 2026 · Todo el código con las mismas reglas
 - Dos validadores revisan las reglas del proyecto en todo el código: `scripts/check_code_rules.py` para Python (docstrings de Google en español, nada de diccionarios fuera de Pydantic, nombres en inglés) y `tools/code-rules/check-rules.mjs` para TypeScript y JavaScript (TSDoc en español con `@param` y `@returns`, un comentario en cada función interna). En los dos, ninguna función pasa de 50 líneas, un componente o hook de 120 y un archivo de 400. Ahora todo el proyecto cumple, y `tests/test_code_rules.py` los corre con las pruebas: romper una regla hace fallar `pytest`.
 - Excepciones solo con nombre y motivo: `# frontera:` en Python, donde una librería exige un diccionario (onnxruntime), y `frontera:` en el TSDoc de las dos funciones que Chrome copia como texto a la pestaña, que no pueden llamar funciones de fuera.

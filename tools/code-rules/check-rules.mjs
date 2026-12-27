@@ -9,6 +9,7 @@
  *   espacio sin ser lógica. Ningún archivo pasa de 400.
  * - La única excepción al largo: una función cuyo TSDoc dice `frontera:` y por qué. Es para las que
  *   Chrome copia como texto a una pestaña, que no pueden llamar funciones de fuera; llegan a 80 líneas.
+ * - En `frontend/src`, los imports usan el alias `@/` (apunta a `frontend/src`), nunca `./` ni `../`.
  *
  * Uso: `npm --prefix tools/code-rules install` una vez y luego `npm --prefix tools/code-rules run check`. Sale con código 1 si algo no cumple.
  */
@@ -27,6 +28,8 @@ const MAX_BOUNDARY_LINES = 80
 const FOLDERS = ['frontend/src', 'frontend/scripts', 'desktop', 'extension', 'tools/code-rules']
 const SKIPPED = /node_modules|\/dist\/|\.d\.ts$/
 const SOURCE = /\.(ts|tsx|mjs|cjs|js)$/
+// Donde aplica el alias `@/`: solo la interfaz, que lo resuelven Vite y TypeScript.
+const ALIASED_FOLDER = 'frontend/src/'
 // Palabras muy frecuentes de cada idioma: bastan para saber en cuál está escrito un comentario.
 const SPANISH_WORDS = new Set('de la el que en los las para con un una se por si lo su al del es no como más ya o y a'.split(' '))
 const ENGLISH_WORDS = new Set('the and of to is for with an if this that it be are from or by on as'.split(' '))
@@ -160,6 +163,33 @@ function checkFunction(found, context) {
 }
 
 /**
+ * Busca los imports con ruta relativa, que en la interfaz deben usar el alias `@/`.
+ *
+ * Cubre `import ... from`, `export ... from` e `import()`.
+ *
+ * @param sourceFile - Árbol de sintaxis del archivo.
+ * @param path - Ruta del archivo, relativa a la raíz del proyecto.
+ * @returns Un incumplimiento por cada import relativo.
+ */
+function checkImports(sourceFile, path) {
+  if (!path.startsWith(ALIASED_FOLDER)) return []
+  const problems = []
+  // Revisa el texto de cada ruta importada, en cualquier parte del archivo.
+  const visit = (node) => {
+    const isDynamicImport = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+    const specifier = isDynamicImport ? node.arguments[0] : node.moduleSpecifier
+    const isModuleNode = isDynamicImport || ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+    if (isModuleNode && specifier && ts.isStringLiteral(specifier) && specifier.text.startsWith('.')) {
+      const line = sourceFile.getLineAndCharacterOfPosition(specifier.getStart(sourceFile)).line + 1
+      problems.push(`${path}:${line} el import '${specifier.text}' es relativo; usa '@/'`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  return problems
+}
+
+/**
  * Revisa todas las reglas en un archivo.
  *
  * @param file - Ruta completa del archivo.
@@ -179,6 +209,7 @@ function checkFile(file) {
     ts.forEachChild(node, (child) => visit(child, inside))
   }
   ts.forEachChild(sourceFile, (child) => visit(child, 0))
+  problems.push(...checkImports(sourceFile, path))
   return problems
 }
 

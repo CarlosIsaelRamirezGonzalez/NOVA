@@ -1,8 +1,8 @@
 /** La escena 3D del cerebro, viva mientras la vista está abierta. */
 
 import { useEffect, useRef, useState } from 'react'
-import type { Brain, Recall } from '../connection/protocol'
-import { BrainScene } from './brainScene'
+import type { Brain, Recall } from '@/connection/protocol'
+import { BrainScene } from '@/brain/brainScene'
 
 /** Lo que la escena muestra y resalta. */
 type SceneInput = { brain: Brain | null; recall: Recall | null; selected: number | null }

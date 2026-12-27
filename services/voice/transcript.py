@@ -24,10 +24,11 @@ def is_phantom(text: str) -> bool:
     """Reconoce una transcripción vacía o inventada a partir de silencio o ruido.
 
     Args:
-        text: Texto transcrito.
+        text: Texto transcrito. Ejemplo: `" Gracias por ver el video."`.
 
     Returns:
-        Si hay que descartarla, para no gastar un turno en algo que no se dijo.
+        Si hay que descartarla, para no gastar un turno en algo que no se dijo. Ejemplo: `True`
+        para `" Gracias por ver el video."` o `"..."`; `False` para `"¿Qué hora es?"`.
     """
     clean = text.strip().lower()
     has_letters = any(character.isalpha() for character in clean)
@@ -38,10 +39,12 @@ def remove_wake_phrase(text: str) -> str | None:
     """Quita "Oye Nova" del inicio de una transcripción.
 
     Args:
-        text: Lo que transcribió Whisper.
+        text: Lo que transcribió Whisper. Ejemplo: `"Oye Nova, ¿qué hora es?"`.
 
     Returns:
         La petición, o `None` si en realidad decía "oye, no va a...", que Vosk confunde con la frase.
+        Ejemplo: `"¿qué hora es?"` para `"Oye Nova, ¿qué hora es?"`; `None` para
+        `"Oye, no va a llover"`.
     """
     match = WAKE_IN_TEXT.match(text)
     if not match:

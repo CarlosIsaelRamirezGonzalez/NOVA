@@ -48,10 +48,11 @@ def _translate_tag(match: re.Match[str]) -> str:
     """Decide qué hacer con una etiqueta entre corchetes.
 
     Args:
-        match: Etiqueta encontrada.
+        match: Etiqueta encontrada. Ejemplo: la coincidencia de `"[chuckle]"`.
 
     Returns:
-        La etiqueta válida, una pausa, o nada si no se puede pronunciar.
+        La etiqueta válida, una pausa, o nada si no se puede pronunciar. Ejemplo: `"[laughs]"` para
+        `"[chuckle]"`, `"..."` para `"[pause]"` y `""` para `"[door slams]"`.
     """
     name = match.group(1)
     if name in ("pause", "long-pause"):
@@ -64,10 +65,12 @@ def prepare_speech(text: str) -> str:
     """Limpia un texto para que la voz no pronuncie marcas.
 
     Args:
-        text: Frase tal como la escribió el modelo.
+        text: Frase tal como la escribió el modelo. Ejemplo:
+            `"[chuckle] ¡Claro que sí, **Carlos**! [pause] <emphasis>Ya</emphasis> voy."`.
 
     Returns:
-        La frase lista para la API de voz.
+        La frase lista para la API de voz. Ejemplo:
+        `"[laughs] ¡Claro que sí, Carlos! ... Ya voy."`.
     """
     clean = ANGLE_TAG.sub("", text)
     clean = BRACKET_TAG.sub(_translate_tag, clean)
@@ -78,10 +81,11 @@ def has_spoken_words(text: str) -> bool:
     """Comprueba que una frase tenga algo que pronunciar además de etiquetas.
 
     Args:
-        text: Frase ya preparada para la voz.
+        text: Frase ya preparada para la voz. Ejemplo: `"[sighs] ..."`.
 
     Returns:
-        Si queda alguna letra o número fuera de las etiquetas.
+        Si queda alguna letra o número fuera de las etiquetas. Ejemplo: `False` para
+        `"[sighs] ..."`; `True` para `"[sighs] Ya es tarde."`.
     """
     return any(character.isalnum() for character in BRACKET_TAG.sub("", text))
 
@@ -99,9 +103,9 @@ class TTSService:
         """Guarda los datos de conexión y la voz.
 
         Args:
-            api_key: Clave secreta de ElevenLabs.
-            voice_id: Identificador de la voz de Nova.
-            model_id: Modelo de voz.
+            api_key: Clave secreta de ElevenLabs. Ejemplo: `"sk_3f9a..."`.
+            voice_id: Identificador de la voz de Nova. Ejemplo: `"iV6xDQ4wcM3ZcXDx30GB"` (Betty).
+            model_id: Modelo de voz. Ejemplo: `"eleven_v4_turbo"`.
             usage: Registro de gastos; sin él, no se lleva la cuenta.
         """
         self.headers = ElevenLabsHeaders(xi_api_key=api_key)
@@ -116,11 +120,13 @@ class TTSService:
 
         Args:
             session: Sesión HTTP compartida.
-            text: Frase que se va a pronunciar.
-            index: Posición de la frase en la respuesta; solo se usa en los registros.
+            text: Frase que se va a pronunciar. Ejemplo: `"[laughs] ¡Claro que sí, Carlos!"`.
+            index: Posición de la frase en la respuesta; solo se usa en los registros. Ejemplo: `0`
+                para la primera frase.
 
         Returns:
-            El audio en MP3, o `None` si no se pudo generar.
+            El audio en MP3, o `None` si no se pudo generar. Ejemplo: `b"ID3\\x04\\x00..."` (unos
+            30 KB por frase corta).
         """
         request = TtsRequest(text=text, model_id=self.model_id, voice_settings=VoiceSettings())
 

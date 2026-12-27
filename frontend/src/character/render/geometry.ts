@@ -1,6 +1,6 @@
 /** Las medidas de Nova y cómo se calcula su cabeza redonda al girar. */
 
-import { MAX_YAW } from '../novaState'
+import { MAX_YAW } from '@/character/novaState'
 
 // La cabeza y el cuerpo se dibujan como si fueran redondos: al girar, todo se recorre sobre ellos.
 export const HEAD_RADIUS = 25

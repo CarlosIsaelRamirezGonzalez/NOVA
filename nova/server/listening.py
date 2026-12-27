@@ -9,7 +9,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from nova.server.presentation import Presenter
 from nova.server.screens import ClientSocket, Screens, send
 from nova.server.turns import TurnRunner
 from nova.server.voice_recognition import VoiceRecognition
@@ -34,7 +33,6 @@ class VoiceInput:
         screens: Screens,
         turns: TurnRunner,
         recognition: VoiceRecognition,
-        presenter: Presenter | None,
         agent: AgentManager,
         sound_model_path: Path | None = None,
     ) -> None:
@@ -46,7 +44,6 @@ class VoiceInput:
             screens: Pantallas a las que se avisa en qué va la escucha.
             turns: Responde lo que se oye.
             recognition: Revisa si soy yo y aprende mi voz.
-            presenter: "Preséntate" vale aunque no reconozca mi voz.
             agent: Sabe si me despedí.
             sound_model_path: Modelo que reconoce ruidos del cuarto; sin él no se escuchan ruidos.
         """
@@ -62,7 +59,6 @@ class VoiceInput:
         self.screens = screens
         self.turns = turns
         self.recognition = recognition
-        self.presenter = presenter
         self.agent = agent
         # La pantalla que encendió el micrófono: ahí se muestra lo que se oye.
         self.socket: ClientSocket | None = None
@@ -218,10 +214,7 @@ class VoiceInput:
         # ni gasta un turno, ni llega a Claude.
         enrolling = recognition.is_enrolling()
         voice = None if enrolling else await recognition.check(samples)
-        # "Preséntate" vale aunque no reconozca mi voz: frente a un grupo, en otro cuarto, mi
-        # voz suena distinta, y lo único que hace es abrir sus propias diapositivas.
-        presenting = bool(self.presenter and self.presenter.is_requested(text))
-        if not enrolling and not presenting and not recognition.is_allowed(voice):
+        if not enrolling and not recognition.is_allowed(voice):
             reason = "not Carlos" if voice else "too short to tell and not recognized recently"
             print(f"[Voice] ignored: {reason}", flush=True)
             self.listening.set_gate(True)

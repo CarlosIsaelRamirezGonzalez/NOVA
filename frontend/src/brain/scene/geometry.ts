@@ -2,7 +2,7 @@
 
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { randomDirection } from './shared'
+import { randomDirection } from '@/brain/scene/shared'
 
 /**
  * Modela el cuerpo de una neurona: una esfera irregular, no una bola perfecta.

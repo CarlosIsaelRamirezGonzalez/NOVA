@@ -57,7 +57,8 @@ class SoundEventService:
         """Guarda la ruta; el modelo se carga hasta que llega el primer audio.
 
         Args:
-            models_path: Carpeta con el modelo y sus etiquetas.
+            models_path: Carpeta con el modelo y sus etiquetas. Ejemplo:
+                `Path(".../Nova/data/models/sound")`.
             on_event: Recibe cada sonido de alerta, desde el hilo del micrófono.
         """
         self.models_path = models_path
@@ -71,7 +72,7 @@ class SoundEventService:
         """Indica si el modelo está descargado.
 
         Returns:
-            Si se pueden reconocer sonidos en este equipo.
+            Si se pueden reconocer sonidos en este equipo. Ejemplo: `True`.
         """
         return (self.models_path / MODEL_FILE).exists() and (self.models_path / LABELS_FILE).exists()
 
@@ -97,6 +98,7 @@ class SoundEventService:
 
         Args:
             pcm: Audio de 16 kHz, mono, en enteros de 16 bits.
+                Ejemplo: `b"\\x12\\x00\\xf4\\xff..."` (3200 bytes: una décima de segundo).
         """
         if not self.is_available:
             return
