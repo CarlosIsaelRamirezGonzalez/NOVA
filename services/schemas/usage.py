@@ -46,6 +46,8 @@ class UsageDay(BaseModel):
         search: Dólares en búsquedas.
         report: Dólares en reportes por correo.
         browser: Dólares en tareas en el navegador.
+        writing: Dólares en escribir en la app al frente.
+        glance: Dólares en vistazos que Nova da por su cuenta.
     """
 
     day: str
@@ -54,6 +56,8 @@ class UsageDay(BaseModel):
     search: float
     report: float = 0.0
     browser: float = 0.0
+    writing: float = 0.0
+    glance: float = 0.0
 
 
 class UsageServiceTotal(UsageRecord):

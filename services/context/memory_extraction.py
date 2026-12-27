@@ -60,17 +60,18 @@ class MemoryExtractor:
         self.llm = llm
         self.emotional_state = emotional_state
 
-    async def extract(self, user_input: str, reply: str) -> bool:
+    async def extract(self, user_input: str, reply: str, source_id: int | None) -> bool:
         """Extrae recuerdos de un intercambio y los guarda.
 
         Args:
-            user_input: Mi mensaje.
-            reply: Respuesta de Nova.
+            user_input: Mi mensaje. Ejemplo: `"Mañana empiezo clases de natación."`.
+            reply: Respuesta de Nova. Ejemplo: `"¡Qué bien! ¿A qué hora es tu clase?"`.
+            source_id: Mi mensaje en la base, del que sale el recuerdo; `None` sin memoria
+                persistente. Ejemplo: `1836`.
 
         Returns:
-            Si guardó alguno.
+            Si guardó alguno. Ejemplo: `False` si el intercambio no tenía nada que recordar.
         """
-        source_id = self.store.last_message_id()
         existing = await self._nearest(user_input)
         request = self._extraction_request(user_input, reply, existing)
         completion = await self.llm.complete(request)
@@ -85,7 +86,7 @@ class MemoryExtractor:
         puede ser justo el que ya contiene el dato.
 
         Args:
-            query: Texto de búsqueda.
+            query: Texto de búsqueda. Ejemplo: `"¿Cómo se llama mi perra?"`.
 
         Returns:
             Los recuerdos más cercanos.
@@ -100,8 +101,8 @@ class MemoryExtractor:
         """Construye la petición para el modelo extractor.
 
         Args:
-            user_input: Mi mensaje.
-            reply: Respuesta de Nova.
+            user_input: Mi mensaje. Ejemplo: `"Mañana empiezo clases de natación."`.
+            reply: Respuesta de Nova. Ejemplo: `"¡Qué bien! ¿A qué hora es tu clase?"`.
             existing: Recuerdos parecidos, para no duplicarlos.
 
         Returns:
@@ -128,8 +129,9 @@ class MemoryExtractor:
 
         Args:
             result: Lo que propuso el extractor.
-            source_id: Mensaje del que salieron.
+            source_id: Mensaje del que salieron, o `None` si no hay mensajes. Ejemplo: `1842`.
             known: Identificadores que el extractor pudo ver; solo esos se pueden reemplazar.
+                Ejemplo: `{12, 40, 57}`.
         """
         emotions = self.emotional_state.current()
 

@@ -24,7 +24,7 @@ class InterruptionService:
         """Inicia sin interrupciones.
 
         Args:
-            memory_seconds: Segundos que tarda en olvidarse una interrupción.
+            memory_seconds: Segundos que tarda en olvidarse una interrupción. Ejemplo: `120.0`.
             clock: Reloj en segundos; se puede sustituir en las pruebas.
         """
         self.memory_seconds = memory_seconds
@@ -35,7 +35,7 @@ class InterruptionService:
         """Cuenta las interrupciones que aún recuerda.
 
         Returns:
-            El número de interrupciones recientes.
+            El número de interrupciones recientes. Ejemplo: `2`.
         """
         now = self.clock()
         self.moments = [moment for moment in self.moments if now - moment < self.memory_seconds]
@@ -60,7 +60,8 @@ class InterruptionService:
         """Redacta las interrupciones recientes para incluirlas en la petición al modelo.
 
         Returns:
-            La nota en inglés, o `None` si no hay ninguna reciente.
+            La nota en inglés, o `None` si no hay ninguna reciente. Ejemplo: `"... has interrupted
+            you 2 time(s) in the last couple of minutes. That's fine: ..."`.
         """
         count = self.count()
         if count == 0:

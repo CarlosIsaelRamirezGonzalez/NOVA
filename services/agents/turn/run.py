@@ -71,6 +71,8 @@ class TurnRun:
         self.channel = channel
         # La voz se crea ya armada la petición, como el resto de lo que se responde.
         self.speech: SpeechPipeline | None = None
+        # Mi mensaje en la base: los recuerdos del turno salen de él, y al olvidarlos se borra.
+        self.source_id: int | None = None
 
     async def begin(self) -> tuple[ChatRequest, ToolPermissions, str]:
         """Registra mi mensaje y arma la primera petición a Claude.
@@ -82,6 +84,7 @@ class TurnRun:
         # Lee cuándo hablaron por última vez antes de guardar este mensaje.
         time_note = time_context(agent.store)
         agent.conversation.add_user_message(self.turn.text)
+        self.source_id = agent.store.last_message_id() if agent.store else None
         agent.said_goodbye = not self.turn.is_gesture and is_farewell(self.turn.text)
         agent.partial_reply = ""
         known = TurnContext(
@@ -107,7 +110,8 @@ class TurnRun:
         Args:
             request: Primera petición a Claude, con sus herramientas.
             permissions: Herramientas delicadas que se aceptan.
-            context: Notas de sistema del turno.
+            context: Notas de sistema del turno. Ejemplo:
+                `"Current local date and time, ...\\n\\nBefore you answer: ..."`.
             speech: Voz del turno.
 
         Returns:
@@ -172,7 +176,7 @@ class TurnRun:
         """Dice si Nova puede usar un navegador en este turno.
 
         Returns:
-            Si hay navegador conectado y agente que lo use.
+            Si hay navegador conectado y agente que lo use. Ejemplo: `False` sin la extensión.
         """
         return self.channel.can_browse and self.agent.browser is not None
 
@@ -196,7 +200,7 @@ class TurnRun:
 
         Args:
             reply: Primera respuesta del turno.
-            must_look: Si pedí que mirara.
+            must_look: Si pedí que mirara. Ejemplo: `True` para `"Nova, mírame"`.
 
         Returns:
             La herramienta lista para ejecutarse, o `None` si no pidió ninguna de estas.
@@ -223,7 +227,8 @@ class TurnRun:
         Args:
             step: La herramienta.
             reply: Lo que dijo al pedirla.
-            context: Notas de sistema del turno.
+            context: Notas de sistema del turno. Ejemplo:
+                `"Current local date and time, ...\\n\\nBefore you answer: ..."`.
 
         Returns:
             La respuesta final, con lo dicho antes y lo que queda en el historial.
@@ -253,7 +258,7 @@ class TurnRun:
         """Junta lo que va diciendo Nova, para guardarlo si la interrumpo.
 
         Args:
-            text: Lo último que llegó.
+            text: Lo último que llegó. Ejemplo: `"Ahorita lo "`.
         """
         self.agent.partial_reply += text
 
@@ -261,7 +266,7 @@ class TurnRun:
         """Dice una frase fija dentro del turno, en pantalla y en voz.
 
         Args:
-            text: La frase.
+            text: La frase. Ejemplo: `"Déjame buscarlo."`.
         """
         await self.channel.token(text)
         self.speech.enqueue(text)
@@ -305,7 +310,8 @@ class TurnRun:
 
         Args:
             reply: Lo que Nova alcanzó a decir antes de la etiqueta.
-            context: Notas de sistema de este turno.
+            context: Notas de sistema de este turno. Ejemplo:
+                `"Current local date and time, ...\\n\\nBefore you answer: ..."`.
         """
         agent = self.agent
         forgetter = Forgetter(agent.memory, agent.store, agent.visual, agent.faces, agent.voices)
@@ -331,8 +337,9 @@ class TurnRun:
         """Pide formar recuerdos de este turno, en segundo plano.
 
         Args:
-            reply: Respuesta de Nova, posiblemente interrumpida.
+            reply: Respuesta de Nova, posiblemente interrumpida. Ejemplo:
+                `"[[happy]] ¡Qué buena noticia! Cuéntame"`.
         """
         # Un gesto no es algo que yo haya dicho.
         if self.agent.memory and not is_gesture(self.turn.text):
-            self.agent.memory.remember_later(self.turn.text, strip_tags(reply))
+            self.agent.memory.remember_later(self.turn.text, strip_tags(reply), self.source_id)

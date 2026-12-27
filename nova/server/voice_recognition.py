@@ -52,6 +52,7 @@ class VoiceRecognition:
         Args:
             voices: Huella y comparación de voces; `None` si no hay micrófono en el servidor.
             gate: Si Nova solo me responde a mí (`NOVA_VOICE_GATE`); apagado, responde a cualquiera.
+                Ejemplo: `True`.
             agent: Guarda en el historial que aprendió mi voz.
             turns: Dice las frases fijas mientras aprende.
         """
@@ -102,6 +103,7 @@ class VoiceRecognition:
 
         Returns:
             Si soy yo. Sin mi voz aprendida, o con `NOVA_VOICE_GATE` apagado, responde a cualquiera.
+            Ejemplo: `False` si habló otra persona.
         """
         voices = self.voices
         if not self.gate or not voices or not voices.is_enrolled or not voices.is_available:
@@ -117,7 +119,7 @@ class VoiceRecognition:
         """Dice si está juntando frases para aprender mi voz; si tardé demasiado, lo deja.
 
         Returns:
-            Si la siguiente frase es para aprender mi voz.
+            Si la siguiente frase es para aprender mi voz. Ejemplo: `False`.
         """
         if self.clips is None:
             return False
@@ -132,7 +134,7 @@ class VoiceRecognition:
 
         Args:
             socket: Pantalla que lo muestra.
-            text: Lo que dije para pedirlo.
+            text: Lo que dije para pedirlo. Ejemplo: `"Aprende mi voz"`.
             samples: Su audio.
         """
         if not self.voices.is_available:

@@ -32,14 +32,18 @@ class ConsoleChannel:
 
     @property
     def can_browse(self) -> bool:
-        """La consola no tiene navegador."""
+        """Indica que la consola no tiene navegador.
+
+        Returns:
+            Siempre `False`. Ejemplo: `False`.
+        """
         return False
 
     async def token(self, text: str) -> None:
         """Muestra un fragmento de la respuesta en cuanto llega.
 
         Args:
-            text: Texto recibido.
+            text: Texto recibido. Ejemplo: `"Claro, "`.
         """
         print(text, end="", flush=True)
 
@@ -47,7 +51,7 @@ class ConsoleChannel:
         """Reproduce una oración y espera a que termine.
 
         Args:
-            data: El MP3.
+            data: El MP3. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         await self.player.play(data)
 
@@ -62,7 +66,7 @@ class ConsoleChannel:
         """Responde que no hay cámara, porque la consola no tiene acceso a ella.
 
         Args:
-            ignore_cooldown: No aplica.
+            ignore_cooldown: No aplica. Ejemplo: `False`.
 
         Returns:
             El resultado sin foto.

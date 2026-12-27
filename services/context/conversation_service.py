@@ -19,7 +19,8 @@ class ConversationService:
         """Recupera la conversación guardada, si existe.
 
         Args:
-            system_prompt: Instrucciones de identidad y comportamiento de Nova.
+            system_prompt: Instrucciones de identidad y comportamiento de Nova. Ejemplo:
+                `"You are Nova, a persistent personal AI assistant..."`.
             store: Memoria persistente; sin ella, todo se pierde al cerrar.
         """
         self.system_prompt = ChatMessage(role="system", content=system_prompt)
@@ -37,7 +38,7 @@ class ConversationService:
         """Agrega un mensaje del usuario.
 
         Args:
-            text: Texto del mensaje.
+            text: Texto del mensaje. Ejemplo: `"¿Qué tal estuvo tu día?"`.
         """
         self._add("user", text)
 
@@ -45,7 +46,7 @@ class ConversationService:
         """Agrega una respuesta de Nova.
 
         Args:
-            text: Texto de la respuesta.
+            text: Texto de la respuesta. Ejemplo: `"Bien, gracias. ¿Y el tuyo?"`.
         """
         self._add("assistant", text)
 
@@ -53,7 +54,8 @@ class ConversationService:
         """Agrega una nota de lo ocurrido fuera de la conversación.
 
         Args:
-            text: Contenido de la nota, dirigido al modelo.
+            text: Contenido de la nota, dirigido al modelo. Ejemplo:
+                `"The email report \"Resumen semanal\" reached the user's inbox."`.
         """
         self._add("system", text)
 
@@ -73,8 +75,10 @@ class ConversationService:
         """Construye la petición para la API de chat.
 
         Args:
-            model: Identificador del modelo de lenguaje.
-            context: Nota de sistema solo para este turno; no se guarda en el historial.
+            model: Identificador del modelo de lenguaje. Ejemplo: `"claude-haiku-5-5"`.
+            context: Nota de sistema solo para este turno; no se guarda en el historial. Ejemplo:
+                `"Current local date and time, for your reference only: Saturday, 2026-12-26
+                14:05."`.
             extra_messages: Mensajes solo para esta petición, como una foto. Al no guardarse,
                 la imagen no se reenvía ni se paga en los turnos siguientes.
 
@@ -85,7 +89,8 @@ class ConversationService:
 
         # La nota va justo antes del último mensaje, para que sea lo más reciente que lea.
         if context:
-            messages.insert(-1, ChatMessage(role="system", content=context))
+            # Sin historial, `-1` la dejaría antes del prompt de sistema: nunca va antes que él.
+            messages.insert(max(1, len(messages) - 1), ChatMessage(role="system", content=context))
 
         messages.extend(extra_messages or [])
 
@@ -96,7 +101,7 @@ class ConversationService:
 
         Args:
             role: Quién lo escribió.
-            text: Texto del mensaje.
+            text: Texto del mensaje. Ejemplo: `"¿Qué tal estuvo tu día?"`.
         """
         self.messages.append(ChatMessage(role=role, content=text))
         del self.messages[:-MAX_CONTEXT_MESSAGES]

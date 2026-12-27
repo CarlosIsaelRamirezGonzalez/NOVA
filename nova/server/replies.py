@@ -38,7 +38,7 @@ class PendingReplies[T]:
         """Crea un identificador para una petición.
 
         Returns:
-            Un identificador que no se repite.
+            Un identificador que no se repite. Ejemplo: `"8882f06f0b2b491cb8b5731e1fb42f66"`.
         """
         return uuid.uuid4().hex
 
@@ -46,9 +46,10 @@ class PendingReplies[T]:
         """Manda una petición y espera la respuesta que traiga su identificador.
 
         Args:
-            request_id: Identificador de esta petición, ya incluido en lo que se manda.
+            request_id: Identificador de esta petición, ya incluido en lo que se manda. Ejemplo:
+                `"8882f06f0b2b491cb8b5731e1fb42f66"`.
             send: Manda la petición a la pantalla.
-            timeout: Cuántos segundos esperar la respuesta.
+            timeout: Cuántos segundos esperar la respuesta. Ejemplo: `30`.
 
         Returns:
             La respuesta.
@@ -68,7 +69,8 @@ class PendingReplies[T]:
         """Entrega una respuesta a la petición que la espera.
 
         Args:
-            request_id: Identificador que trae la respuesta.
+            request_id: Identificador que trae la respuesta. Ejemplo:
+                `"8882f06f0b2b491cb8b5731e1fb42f66"`.
             value: La respuesta; se ignora si nadie la espera, por ejemplo si ya venció.
         """
         pending = next((item for item in self.waiting if item.request_id == request_id), None)

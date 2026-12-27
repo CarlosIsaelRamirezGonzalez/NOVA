@@ -50,7 +50,12 @@ class DiagramDrawer:
 
     @property
     def available(self) -> bool:
-        """Si mermaid-cli está instalado en este equipo."""
+        """Indica si mermaid-cli está instalado en este equipo.
+
+        Returns:
+            Si existe `tools/mermaid/node_modules/.bin/mmdc`. Ejemplo: `False` si no se instaló.
+
+        """
         return MERMAID_CLI.exists()
 
 
@@ -60,7 +65,8 @@ class DiagramDrawer:
         Si un diagrama no se puede dibujar, se deja su texto: el reporte sale igual.
 
         Args:
-            body: Reporte en Markdown.
+            body: Reporte en Markdown. Ejemplo:
+                `"# Resumen\\n\\n```mermaid\\ngraph TD\\n  A[Idea] --> B[Prototipo]\\n```"`.
 
         Returns:
             Las imágenes y el Markdown que ya las muestra.
@@ -85,10 +91,10 @@ class DiagramDrawer:
         """Dibuja un diagrama; si Mermaid lo rechaza, lo corrige una vez y lo intenta de nuevo.
 
         Args:
-            source: Texto del diagrama.
+            source: Texto del diagrama. Ejemplo: `"graph TD\\n  A[Idea] --> B[Prototipo]\\n"`.
 
         Returns:
-            La imagen, o `None` si no se pudo.
+            La imagen, o `None` si no se pudo. Ejemplo: `b"\\x89PNG\\r\\n\\x1a\\n..."`.
         """
         png, error = await self._render(source)
         if png is not None or not error:
@@ -118,10 +124,11 @@ class DiagramDrawer:
         """Dibuja un diagrama Mermaid en PNG con mermaid-cli, dentro de la Mac.
 
         Args:
-            source: Texto del diagrama.
+            source: Texto del diagrama. Ejemplo: `"graph TD\\n  A[Idea] --> B[Prototipo]\\n"`.
 
         Returns:
             La imagen, o `None` si falló, y el error de Mermaid si lo hubo.
+
         """
         with tempfile.TemporaryDirectory(prefix="nova-diagram-") as folder:
             source_path = Path(folder) / "diagram.mmd"

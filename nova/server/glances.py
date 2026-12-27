@@ -62,7 +62,7 @@ class Glances:
             turns: Mirar y hablar ocupan un turno, como cualquier respuesta.
             photos: Pide la foto.
             recognition: Mientras aprende mi voz no se mira.
-            minutes: Cada cuánto da un vistazo de rutina; 0 lo apaga.
+            minutes: Cada cuánto da un vistazo de rutina; 0 lo apaga. Ejemplo: `20`.
         """
         self.agent = agent
         self.voice_input = voice_input
@@ -90,7 +90,7 @@ class Glances:
         """Voltea a ver tras oír una voz que no es la mía.
 
         Args:
-            text: Lo que dijo esa voz.
+            text: Lo que dijo esa voz. Ejemplo: `"¿Ya cenaste?"`.
         """
         self.soon("voice", f'you heard a voice that is not Carlos\'s say: "{text[:200]}"')
 
@@ -108,7 +108,8 @@ class Glances:
 
         Args:
             kind: Qué la hizo mirar.
-            reason: El motivo en palabras, para el modelo.
+            reason: El motivo en palabras, para el modelo. Ejemplo:
+                `"you heard what sounded like glass (82% sure)"`.
         """
         task = asyncio.create_task(self._glance(kind, reason))
         self.tasks.add(task)
@@ -128,7 +129,8 @@ class Glances:
             kind: Qué la hizo mirar.
 
         Returns:
-            Si puede tomar la foto.
+            Si puede tomar la foto. Ejemplo: `False` si Nova está respondiendo o miró hace menos
+            de un minuto.
         """
         socket = self.voice_input.socket
         if not self.agent.surroundings or socket is None or socket.closed:
@@ -147,7 +149,8 @@ class Glances:
 
         Args:
             kind: Qué la hizo mirar.
-            reason: El motivo en palabras, para el modelo.
+            reason: El motivo en palabras, para el modelo. Ejemplo:
+                `"a routine glance; nothing in particular triggered it"`.
         """
         if not self._is_allowed(kind):
             return

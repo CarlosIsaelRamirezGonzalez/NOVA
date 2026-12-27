@@ -5,8 +5,6 @@ import threading
 import traceback
 import unicodedata
 
-from pydantic import ValidationError
-
 from services.agents.llms_service import LLMService
 from services.desktop import mac_desktop
 from services.schemas import (
@@ -63,10 +61,11 @@ def clean_draft(text: str) -> str:
     """Quita lo que no debe teclearse. Esta es la garantía de que nunca se presiona Enter.
 
     Args:
-        text: Texto que propuso el modelo.
+        text: Texto que propuso el modelo. Ejemplo: `"Nos vemos el lunes.\\nSaludos"`.
 
     Returns:
-        Una sola línea, sin caracteres de control y dentro del límite de longitud.
+        Una sola línea, sin caracteres de control y dentro del límite de longitud. Ejemplo:
+        `"Nos vemos el lunes. Saludos"`.
     """
     characters = (
         " " if unicodedata.category(character) in UNSAFE_CATEGORIES else character
@@ -79,10 +78,10 @@ def _comparable(text: str) -> str:
     """Prepara un texto para compararlo sin importar acentos, mayúsculas ni espacios.
 
     Args:
-        text: Texto original.
+        text: Texto original. Ejemplo: `"Nos vemos el Lúnes"`.
 
     Returns:
-        El texto normalizado.
+        El texto normalizado. Ejemplo: `"nosvemosellunes"`.
     """
     decomposed = unicodedata.normalize("NFD", text.casefold())
     return "".join(
@@ -96,11 +95,13 @@ def text_after_draft(text: str, existing_draft: str) -> str:
     """Deja solo lo que falta escribir, aunque el modelo haya repetido lo que ya estaba.
 
     Args:
-        text: Texto que propuso el modelo.
-        existing_draft: Lo que ya estaba escrito en el campo, según la captura.
+        text: Texto que propuso el modelo. Ejemplo: `"Nos vemos el lunes a las 10."`.
+        existing_draft: Lo que ya estaba escrito en el campo, según la captura. Ejemplo:
+            `"Nos vemos el"`.
 
     Returns:
         El texto para teclear en el cursor, con el espacio que necesite para pegarse al borrador.
+        Ejemplo: `" lunes a las 10."`.
     """
     target = _comparable(existing_draft)
     if not target:
@@ -125,7 +126,7 @@ class DesktopWriter:
 
         Args:
             llm: Cliente del modelo de lenguaje.
-            model: Modelo que redacta; debe poder ver imágenes.
+            model: Modelo que redacta; debe poder ver imágenes. Ejemplo: `"claude-haiku-5-5"`.
         """
         self.llm = llm
         self.model = model
@@ -137,7 +138,8 @@ class DesktopWriter:
         y ni ella ni el texto redactado entran al historial o a los recuerdos.
 
         Args:
-            instructions: Qué pedí que se escribiera.
+            instructions: Qué pedí que se escribiera. Ejemplo:
+                `"Dile que nos vemos el lunes a las 10"`.
 
         Returns:
             Cómo terminó y en qué app.
@@ -161,7 +163,8 @@ class DesktopWriter:
             if image is None:
                 return WriteResult(status="no_window", app_name=app.name)
             draft = await self._draft(instructions, image)
-        except (ValidationError, RuntimeError):
+        # Cualquier fallo (la API, la red, una respuesta inválida) se cuenta como "no pude".
+        except Exception:
             traceback.print_exc()
             return WriteResult(status="failed", app_name=app.name)
 
@@ -178,7 +181,8 @@ class DesktopWriter:
             app: App que está al frente.
 
         Returns:
-            La imagen como data URL, o `None` si no hay ventana.
+            La imagen como data URL, o `None` si no hay ventana. Ejemplo:
+            `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
         """
         window = mac_desktop.front_window_id(app.pid)
         return mac_desktop.capture_window(window) if window is not None else None
@@ -187,13 +191,14 @@ class DesktopWriter:
         """Pide el texto al modelo.
 
         Args:
-            instructions: Qué pedí.
-            image: Captura de la ventana.
+            instructions: Qué pedí. Ejemplo: `"Dile que nos vemos el lunes a las 10"`.
+            image: Captura de la ventana. Ejemplo: `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
 
         Returns:
             El texto propuesto.
         """
         request = ChatRequest(
+            purpose="writing",
             model=self.model,
             output_schema=DRAFT_SCHEMA,
             messages=[
@@ -214,11 +219,11 @@ class DesktopWriter:
         """Teclea en otro hilo, y lo corta si interrumpen a Nova.
 
         Args:
-            text: Texto ya revisado.
+            text: Texto ya revisado. Ejemplo: `"Nos vemos el lunes a las 10."`.
             app: App donde debe escribirse.
 
         Returns:
-            Cómo terminó.
+            Cómo terminó. Ejemplo: `"written"`, o `"stopped"` si moví el mouse.
         """
         stop = threading.Event()
         try:

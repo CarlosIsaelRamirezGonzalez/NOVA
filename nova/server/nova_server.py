@@ -11,6 +11,7 @@ from aiohttp import ClientSession
 from pydantic import ValidationError
 
 from config import Config
+from nova.server.bridge_pairing import load_or_create_token
 from nova.server.browser import BrowserRemote
 from nova.server.glances import Glances
 from nova.server.greetings import Greeter
@@ -116,7 +117,9 @@ class NovaServer:
         # El conteo va junto a la memoria: en la web, la carpeta del código es de solo lectura.
         data_folder = config.active_memory_path.parent
         self.photos = PhotoTaker(PhotoBudgetService(data_folder / "photo_usage.json", daily_limit=DAILY_PHOTO_LIMIT))
-        self.browser = BrowserRemote()
+        # El puente con Chrome solo existe en la Mac; su código vive junto a la memoria local.
+        pairing = None if self.features.serverless else load_or_create_token(data_folder)
+        self.browser = BrowserRemote(pairing)
         # Cada saludo se genera una vez y se guarda: después ya no gasta créditos de voz.
         greeter = Greeter(self.agent.tts, config.elevenlabs_voice_id or "default", data_folder / "greetings")
         self.sync = MemorySync(self.store, self.memory, self.agent.reports)
@@ -248,7 +251,8 @@ class NovaServer:
             turn: Turno en curso de esta pantalla, por si hay que interrumpirlo.
 
         Returns:
-            Si la petición era de este tipo y ya se atendió.
+            Si la petición era de este tipo y ya se atendió. Ejemplo: `False` con un mensaje de
+            chat, que necesita a Nova libre.
         """
         match request:
             case BrainRequest():
@@ -328,7 +332,7 @@ class NovaServer:
         """Avisa a las pantallas abiertas qué recuerdos acaba de recuperar Nova.
 
         Args:
-            memory_ids: Recuerdos recuperados.
+            memory_ids: Recuerdos recuperados. Ejemplo: `[1842, 1790, 1655]`.
         """
         await self.screens.broadcast(RecallEvent(memory_ids=memory_ids))
 

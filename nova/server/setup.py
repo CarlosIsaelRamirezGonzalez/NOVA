@@ -34,6 +34,7 @@ def ambient_camera(config: Config, features: ServerFeatures) -> bool:
 
     Returns:
         Si da vistazos; solo tiene sentido en la Mac, donde oye el cuarto y vive todo el día.
+        Ejemplo: `False` en la versión web.
     """
     return config.nova_ambient_camera and features.microphone
 

@@ -42,7 +42,14 @@ def voice(monkeypatch: pytest.MonkeyPatch) -> FakeVoice:
 
 @pytest.fixture
 async def nova(tmp_path: Path, claude: FakeClaude, voice: FakeVoice) -> AsyncIterator[Connect]:
-    """Servidor como el de la web, sin micrófono, escritorio ni caras; da cómo abrir pantallas."""
+    """Servidor como el de la web, sin micrófono, escritorio ni caras; da cómo abrir pantallas.
+
+    Args:
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_photo_requested_by_claude0")`.
+        claude: Claude simulado.
+        voice: ElevenLabs simulado.
+    """
     async for _, connect in start_server(NovaServer(make_config(tmp_path), WEB_FEATURES)):
         yield connect
 
@@ -51,7 +58,15 @@ async def nova(tmp_path: Path, claude: FakeClaude, voice: FakeVoice) -> AsyncIte
 async def mac_nova(
     tmp_path: Path, claude: FakeClaude, voice: FakeVoice, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[Connect, FakeListening]]:
-    """Servidor con micrófono, como en la Mac, pero con el micrófono simulado."""
+    """Servidor con micrófono, como en la Mac, pero con el micrófono simulado.
+
+    Args:
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_saying_nova_alone_gets_a_0")`.
+        claude: Claude simulado.
+        voice: ElevenLabs simulado.
+        monkeypatch: Cambia el micrófono real por el simulado.
+    """
     import services.voice.listening_service as listening_module
 
     FakeListening.instances.clear()

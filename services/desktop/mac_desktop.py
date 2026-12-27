@@ -38,11 +38,12 @@ def _lsappinfo_value(output: str, key: str) -> str:
     """Extrae un valor de la salida de `lsappinfo`.
 
     Args:
-        output: Texto con líneas `"clave"="valor"` o `"clave"=123`.
-        key: Clave buscada.
+        output: Texto con líneas `"clave"="valor"` o `"clave"=123`. Ejemplo:
+            `'"LSDisplayName"="Notas"\\n"CFBundleIdentifier"="com.apple.Notes"\\n"pid"=48213'`.
+        key: Clave buscada. Ejemplo: `"CFBundleIdentifier"`.
 
     Returns:
-        El valor, o una cadena vacía si no aparece.
+        El valor, o una cadena vacía si no aparece. Ejemplo: `"com.apple.Notes"`.
     """
     for line in output.splitlines():
         name, _, value = line.partition("=")
@@ -85,7 +86,8 @@ def secure_input_active() -> bool:
     """Comprueba si hay un campo de contraseña activo.
 
     Returns:
-        Si el sistema está protegiendo lo que se teclea.
+        Si el sistema está protegiendo lo que se teclea. Ejemplo: `True` con el cursor en un
+        campo de contraseña.
     """
     return carbon.IsSecureEventInputEnabled()
 
@@ -94,10 +96,11 @@ def has_accessibility_permission(prompt: bool) -> bool:
     """Comprueba el permiso de Accesibilidad, necesario para teclear.
 
     Args:
-        prompt: Si, de no tenerlo, macOS debe mostrar su aviso para concederlo.
+        prompt: Si, de no tenerlo, macOS debe mostrar su aviso para concederlo. Ejemplo:
+            `False`.
 
     Returns:
-        Si ya está concedido.
+        Si ya está concedido. Ejemplo: `True`.
     """
     key = c_void_p.in_dll(application_services, "kAXTrustedCheckOptionPrompt")
     value = c_void_p.in_dll(
@@ -124,10 +127,11 @@ def has_screen_permission(prompt: bool) -> bool:
     """Comprueba el permiso de Grabación de pantalla, necesario para ver la ventana.
 
     Args:
-        prompt: Si, de no tenerlo, macOS debe mostrar su aviso para concederlo.
+        prompt: Si, de no tenerlo, macOS debe mostrar su aviso para concederlo. Ejemplo:
+            `True`.
 
     Returns:
-        Si ya está concedido.
+        Si ya está concedido. Ejemplo: `False` si nunca se concedió.
     """
     if core_graphics.CGPreflightScreenCaptureAccess():
         return True
@@ -138,11 +142,13 @@ def _window_number(window: int, key_name: str) -> int | None:
     """Lee un número de la descripción de una ventana.
 
     Args:
-        window: Descripción que entrega el sistema.
-        key_name: Nombre de la constante del sistema con la clave.
+        window: Descripción que entrega el sistema, como dirección de memoria. Ejemplo:
+            `105553116266496`.
+        key_name: Nombre de la constante del sistema con la clave. Ejemplo:
+            `"kCGWindowOwnerPID"`.
 
     Returns:
-        El valor, o `None` si no aparece.
+        El valor, o `None` si no aparece. Ejemplo: `48213`.
     """
     key = c_void_p.in_dll(core_graphics, key_name)
     number = core_foundation.CFDictionaryGetValue(window, key)
@@ -157,10 +163,10 @@ def front_window_id(pid: int) -> int | None:
     """Busca la ventana normal que está más al frente de una app.
 
     Args:
-        pid: Proceso de la app.
+        pid: Proceso de la app. Ejemplo: `48213`.
 
     Returns:
-        El número de ventana, o `None` si no tiene ninguna en pantalla.
+        El número de ventana, o `None` si no tiene ninguna en pantalla. Ejemplo: `12871`.
     """
     windows = core_graphics.CGWindowListCopyWindowInfo(ON_SCREEN_WINDOWS, 0)
     if not windows:
@@ -181,10 +187,11 @@ def capture_window(window_id: int) -> str | None:
     """Toma una captura de una sola ventana, sin dejar el archivo en disco.
 
     Args:
-        window_id: Número de la ventana.
+        window_id: Número de la ventana. Ejemplo: `12871`.
 
     Returns:
-        La imagen como data URL, o `None` si no se pudo capturar.
+        La imagen como data URL, o `None` si no se pudo capturar. Ejemplo:
+        `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
     """
     with tempfile.TemporaryDirectory(prefix="nova-window-") as folder:
         path = Path(folder) / "window.jpg"
@@ -211,10 +218,10 @@ def _user_took_over(started_at: float) -> bool:
     """Comprueba si moví el mouse o presioné Esc desde que empezó a teclear.
 
     Args:
-        started_at: Momento en que empezó, de `time.monotonic`.
+        started_at: Momento en que empezó, de `time.monotonic`. Ejemplo: `48213.57`.
 
     Returns:
-        Si hay que detenerse.
+        Si hay que detenerse. Ejemplo: `True` si moví el mouse.
     """
     if core_graphics.CGEventSourceKeyState(HID_STATE, ESCAPE_KEY):
         return True
@@ -229,7 +236,7 @@ def _post_character(character: str) -> None:
     """Teclea un carácter sin importar la distribución del teclado.
 
     Args:
-        character: Carácter ya revisado; nunca un salto de línea.
+        character: Carácter ya revisado; nunca un salto de línea. Ejemplo: `"ñ"`.
     """
     encoded = character.encode("utf-16-le")
     units = (c_uint16 * (len(encoded) // 2)).from_buffer_copy(encoded)
@@ -247,6 +254,7 @@ def type_text(text: str, app: FrontApp, stop: threading.Event) -> TypingStatus:
 
     Args:
         text: Texto ya revisado; debe venir sin caracteres de control, para que no exista Enter.
+            Ejemplo: `"Nos vemos el lunes a las 10."`.
         app: App donde debe escribirse.
         stop: Permite cortar desde afuera, por ejemplo si interrumpen a Nova.
 

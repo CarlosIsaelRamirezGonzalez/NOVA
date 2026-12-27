@@ -323,7 +323,10 @@ function drawVisorFeelings(
     // Triste: una lágrima baja por el visor desde cada ojo.
     if (feel.sad > 0.2) {
       for (let y = eyeY + 4; y <= hy + 13; y++) {
-        const falling = (y * 0.3 - time * 3 + eyeX) % 2 < 0.8
+        // Módulo siempre positivo: con `%` solo, el resto se vuelve negativo con el tiempo y la
+        // lágrima queda como una línea fija.
+        const phase = (((y * 0.3 - time * 3 + eyeX) % 2) + 2) % 2
+        const falling = phase < 0.8
         if (inVisor(eyeX, y) && falling) buffer.blend(eyeX, y, hex('#A6DCFF'), Math.min(1, feel.sad * 1.5))
       }
     }

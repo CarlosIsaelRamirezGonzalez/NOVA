@@ -19,7 +19,8 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     """Corre un validador desde la raíz del proyecto.
 
     Args:
-        command: El comando y sus argumentos.
+        command: El comando y sus argumentos. Ejemplo:
+            `[".../Nova/.venv/bin/python", "scripts/check_code_rules.py"]`.
 
     Returns:
         El resultado, con lo que imprimió.

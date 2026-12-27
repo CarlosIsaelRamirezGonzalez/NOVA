@@ -30,7 +30,8 @@ def tool_names(request: ChatRequest) -> set[str]:
         request: Petición de conversación.
 
     Returns:
-        Sus nombres.
+        Sus nombres. Ejemplo:
+        `{"forget_memory", "move_on_screen", "look_through_camera", "web_search"}`.
     """
     return {tool.name for tool in request.tools or []}
 
@@ -42,7 +43,8 @@ def sent_to_claude(request: ChatRequest) -> str:
         request: Petición de conversación.
 
     Returns:
-        La petición en JSON.
+        La petición en JSON. Ejemplo:
+        `'{"purpose":"conversation","model":"claude-haiku-5-5","messages":[...],...}'`.
     """
     return request.model_dump_json()
 
@@ -52,7 +54,7 @@ async def answer_photos(screen: Screen, count: int) -> None:
 
     Args:
         screen: Pantalla con la cámara.
-        count: Cuántas fotos responder.
+        count: Cuántas fotos responder. Ejemplo: `1`.
     """
     for index in range(1, count + 1):
         request = await screen.wait_for("photo_request", index)

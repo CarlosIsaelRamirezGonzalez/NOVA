@@ -24,7 +24,9 @@ MODEL_PRICES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
 )
 SEARCH_PRICE = 0.01
 TOKENS_PER_PRICE_UNIT = 1_000_000
-PURPOSES: tuple[UsagePurpose, ...] = ("conversation", "memory", "search", "report", "browser", "voice")
+PURPOSES: tuple[UsagePurpose, ...] = (
+    "conversation", "memory", "search", "report", "browser", "writing", "glance", "voice"
+)
 
 DAYS_SHOWN = 30
 
@@ -50,9 +52,11 @@ class UsageService:
             usage: Tokens y búsquedas que reportó la API.
             model: Modelo que respondió; define el precio. Ejemplo: `"claude-sonnet-5-5"`.
         """
-        input_price, cache_write_price, cache_read_price, output_price = next(
-            (prices for name, prices in MODEL_PRICES if name == model), MODEL_PRICES[0][1]
-        )
+        known = next((prices for name, prices in MODEL_PRICES if name == model), None)
+        if known is None:
+            # Se cobra como Haiku para no perder el registro, pero se avisa: falta su precio.
+            print(f"[Usage] no price for {model}; counted as {HAIKU_MODEL}", flush=True)
+        input_price, cache_write_price, cache_read_price, output_price = known or MODEL_PRICES[0][1]
         tokens_cost = (
             usage.input_tokens * input_price
             + usage.cache_write_tokens * cache_write_price
@@ -89,7 +93,8 @@ class UsageService:
         """
         today = date.today()
         first_shown = today - timedelta(days=DAYS_SHOWN - 1)
-        rows = self.store.usage_by_day(first_shown.isoformat())
+        # En un mes de 31 días, la gráfica empieza el día 2: el total del mes también necesita el 1.
+        rows = self.store.usage_by_day(min(first_shown, today.replace(day=1)).isoformat())
         month_prefix = today.strftime("%Y-%m")
 
         # Convierte cada día, incluidos los que no tuvieron gasto, para no dejar huecos en la gráfica.
@@ -105,6 +110,8 @@ class UsageService:
                     search=sum(row.cost_usd for row in of_day if row.purpose == "search"),
                     report=sum(row.cost_usd for row in of_day if row.purpose == "report"),
                     browser=sum(row.cost_usd for row in of_day if row.purpose == "browser"),
+                    writing=sum(row.cost_usd for row in of_day if row.purpose == "writing"),
+                    glance=sum(row.cost_usd for row in of_day if row.purpose == "glance"),
                 )
             )
 

@@ -2,6 +2,19 @@
 
 Cada versión tiene una etiqueta de git con el mismo nombre. Para ver una: `git show v0.6.0`.
 
+## Sin publicar · 27 de diciembre de 2026 · Correcciones de la auditoría
+- La extensión de Chrome y la Nova de la Mac se emparejan con un código. Antes, la extensión obedecía a cualquier programa que tomara el puerto 8787. Ahora cada lado firma con HMAC un número al azar del otro y el código nunca viaja: se copia desde la barra de menú («Copiar código para Chrome») y se pega una vez en el panel. La app de escritorio también comprueba que en el puerto responda Nova antes de cargar su ventana.
+- El navegador pide confirmación en el último botón de un pedido: «Place your order», «Finalizar pedido», «Confirmar pedido» y «Enviar dinero» pasaban sin preguntar. Sigue enviando mensajes y formularios sola, como se decidió; la documentación que decía lo contrario se corrigió.
+- La vista de gastos separa «Escribir» y «Vistazos», que antes se sumaban a la conversación.
+- Corregido: «me voy a bañar», «no es todo» y «es todo lo que tengo» ocultaban a Nova como si fueran despedidas; «pon música» le ofrecía escribir en otra app; y «olvida lo que te dije de mi cara de cansado» borraba la huella de la cara.
+- Corregido: un recuerdo quedaba ligado a la respuesta de Nova en vez de a mi mensaje, así que al olvidarlo se conservaba el mensaje con el dato. Ahora se liga a mi mensaje.
+- Corregido: si Claude pedía dos herramientas a la vez, no se usaba ninguna; ahora se usa la primera. Un reporte que seguía en pausa se mandaba a medias; ahora se avisa que falló. Un error de red al escribir en otra app se escapaba en vez de contarse como «no pude».
+- Corregido en la interfaz: la voz seguía sonando unas frases al caerse la conexión; la lágrima de tristeza se volvía una línea fija tras unos 35 segundos; una intensidad inválida del servidor dejaba al personaje roto hasta recargar; y «Borrar mi cara» y «Borrar todo» ya piden confirmación.
+- Corregido: la app de escritorio no arrancaba en una instalación nueva sin `data/`, y su prueba automática fallaba con una variable inexistente.
+- Corregido: el total del mes omitía el día 1 en los meses de 31 días; un modelo sin precio se cobraba como Haiku sin avisar; la migración a la nube no copiaba la memoria visual; la descarga del modelo de caras fallaba por certificados en el Python de macOS; y la clave de ElevenLabs aparecía al imprimir sus encabezados.
+- `add_memory` toma el candado de la base como los demás métodos, el ánimo ya no crece por encima de 1 si el reloj de otra copia va adelantado, y la nota del turno nunca queda antes del prompt de sistema.
+- Todos los docstrings de Python llevan ejemplos en sus argumentos y resultados de tipo simple (395 nuevos), y hay 23 pruebas nuevas: el emparejamiento, las herramientas en streaming y las frases que se reconocen en código. Pasan 59 pruebas de Python y 6 de la interfaz.
+
 ## Sin publicar · 27 de diciembre de 2026 · Refactorización completa del código
 - Nova se reconstruyó módulo por módulo a partir de la versión anterior, en orden de dependencias, auditando cada pieza: base, esquemas, almacenamiento, voz, memoria y contexto, procesamiento de la respuesta, agentes, servidor, pruebas, scripts, interfaz, app de escritorio, web y extensión. Cada archivo copiado se comparó byte por byte con el original.
 - Se quitó "preséntate": Nova ya no abre Keynote ni explica las diapositivas. Se borraron `PresentationService`, su guion, el control de Keynote y su parte del servidor. `docs/Nova.pptx` y el script que la genera se quedan como documentación.

@@ -234,7 +234,9 @@ def image_block(data_url: str) -> ImageBlock:
     """Convierte una foto en data URL en un bloque de imagen.
 
     Args:
-        data_url: La foto, como `data:image/jpeg;base64,...`.
+        data_url: La foto, como `data:image/jpeg;base64,...`. Ejemplo:
+            `"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ..."`.
+
 
     Returns:
         El bloque.

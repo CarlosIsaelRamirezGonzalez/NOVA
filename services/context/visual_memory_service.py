@@ -61,11 +61,13 @@ def _recent_change(values: list[str], usual: str) -> str | None:
     """Busca un cambio reciente respecto a la costumbre.
 
     Args:
-        values: Valores conocidos, del más antiguo al más nuevo.
-        usual: Valor de costumbre.
+        values: Valores conocidos, del más antiguo al más nuevo. Ejemplo:
+            `["none", "none", "cap", "cap", "cap"]`.
+        usual: Valor de costumbre. Ejemplo: `"none"`.
 
     Returns:
-        El valor nuevo, si las últimas observaciones coinciden en otro distinto.
+        El valor nuevo, si las últimas observaciones coinciden en otro distinto, o `None`.
+        Ejemplo: `"cap"`.
     """
     latest = values[-RECENT_CHANGE_COUNT:]
     is_consistent = len(latest) == RECENT_CHANGE_COUNT and len(set(latest)) == 1
@@ -77,7 +79,7 @@ def compute_trends(records: list[VisualRecord], now: float) -> list[VisualTrend]
 
     Args:
         records: Observaciones, de la más antigua a la más nueva.
-        now: Momento actual, en segundos.
+        now: Momento actual, en segundos desde 1970. Ejemplo: `1766761200.0`.
 
     Returns:
         Las tendencias con evidencia suficiente; lo reciente pesa más.
@@ -132,7 +134,7 @@ class VisualMemoryService:
         Args:
             store: Memoria persistente.
             llm: Cliente del modelo de lenguaje.
-            model: Modelo que describe las fotos.
+            model: Modelo que describe las fotos. Ejemplo: `"claude-haiku-5-5"`.
             clock: Reloj en segundos; se puede sustituir en las pruebas.
         """
         self.store = store
@@ -145,8 +147,9 @@ class VisualMemoryService:
         """Registra una foto en segundo plano, para no retrasar la respuesta.
 
         Args:
-            photo_url: Foto como data URL; no se conserva.
-            user_input: Mensaje con el que pedí la foto.
+            photo_url: Foto como data URL; no se conserva. Ejemplo:
+                `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
+            user_input: Mensaje con el que pedí la foto. Ejemplo: `"¿Cómo me veo hoy?"`.
             face: Si ya aprendió mi cara, a quién reconoció en la foto.
         """
         if ABOUT_SOMEONE_ELSE.search(user_input):
@@ -166,7 +169,7 @@ class VisualMemoryService:
         Los errores no se propagan: perder una observación no debe afectar la conversación.
 
         Args:
-            photo_url: Foto como data URL.
+            photo_url: Foto como data URL. Ejemplo: `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
         """
         request = ChatRequest(
             purpose="memory",
@@ -200,7 +203,9 @@ class VisualMemoryService:
         """Redacta lo que Nova sabe de cómo me veo.
 
         Returns:
-            La nota para el modelo, o `None` si aún no hay tendencias.
+            La nota para el modelo, o `None` si aún no hay tendencias. Ejemplo: `"What you have
+            noticed about how ... usually looks, ...\n- glasses: usually yes (7 of 9 photos)\n-
+            headwear: usually none (6 of 8 photos), lately cap"`.
         """
         trends = compute_trends(self.store.visual_observations(), self.clock())
         if not trends:

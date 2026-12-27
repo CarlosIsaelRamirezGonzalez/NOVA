@@ -93,8 +93,10 @@ export function snapshotPage(maxChars: number, maxElements: number): PageSnapsho
  */
 export function checkElement(ref: number): ElementCheck {
   // Carlos quiere a Nova autónoma: solo lo que cuesta dinero espera su sí.
+  // Incluye el último botón de un pedido ("Place your order", "Finalizar pedido") y enviar dinero.
+  // Preguntar de más solo cuesta un clic; preguntar de menos puede costar una compra.
   const moneyWords =
-    /(compr|pag(a|o|ar)\b|checkout|buy|purchase|pay\b|pagar|order now|place order|realizar pedido|hacer pedido|transfer|suscrib|subscribe|donar|donate|contratar|alquilar|rent\b)/i
+    /(compr|pag(a|o|ar)\b|checkout|buy|purchase|pay\b|pagar|\border\b|pedido|transfer|suscrib|subscribe|donar|donate|contratar|alquilar|rent\b|(enviar|mandar|send) (dinero|money)|finalizar (compra|pedido)|confirmar (compra|pago|pedido))/i
   const element = document.querySelector(`[data-nova-ref="${ref}"]`)
   if (!element) return { found: false, label: '', costsMoney: false, secret: false }
 

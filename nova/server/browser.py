@@ -4,25 +4,42 @@ Chrome llega por dos caminos: el panel de la extensión, que es una pantalla má
 abre el service worker para prestarle el navegador a la Nova de la Mac.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 
 from pydantic import TypeAdapter, ValidationError
 
+from nova.server.bridge_pairing import new_nonce, proof_matches, sign
+
 from nova.server.replies import PendingReplies
 from nova.server.screens import ClientSocket, send
 from nova.server.texts import BROWSER_NO_RESPONSE
-from services.schemas import BrowserAction, BrowserActionEvent, BrowserResultRequest
+from services.schemas import (
+    BridgeHello,
+    BridgeProof,
+    BrowserAction,
+    BrowserActionEvent,
+    BrowserResultRequest,
+)
 
-# Incluye el tiempo que tarde en confirmar una compra o un envío en la extensión.
+# Incluye el tiempo que tarde en confirmar una compra en la extensión.
 BROWSER_ACTION_TIMEOUT_SECONDS = 90
 BROWSER_RESULT = TypeAdapter(BrowserResultRequest)
+# Lo que se espera cada mensaje del emparejamiento antes de cerrar.
+PAIRING_TIMEOUT_SECONDS = 10
 
 
 class BrowserRemote:
     """Manda acciones al navegador y recibe sus resultados."""
 
-    def __init__(self) -> None:
-        """Empieza sin Chrome conectado."""
+    def __init__(self, pairing_token: str | None = None) -> None:
+        """Empieza sin Chrome conectado.
+
+        Args:
+            pairing_token: Código que comparte con la extensión; sin él, el puente no se abre.
+                Ejemplo: `"Qm9va3MtYXJlLWZ1bi1hbmQtc2FmZS0x"`.
+        """
+        self.pairing_token = pairing_token
         self.replies: PendingReplies[BrowserResultRequest] = PendingReplies()
         # Chrome conectado por el service worker: así la Nova de la Mac también usa el navegador.
         self.bridge: ClientSocket | None = None
@@ -72,6 +89,9 @@ class BrowserRemote:
             socket: Conexión del service worker de la extensión.
             messages: Texto de cada mensaje que llega por ella.
         """
+        if not await self._pair(socket, messages):
+            print("[Browser] Chrome rejected: wrong pairing code", flush=True)
+            return
         self.bridge = socket
         print("[Browser] Chrome connected", flush=True)
         try:
@@ -85,3 +105,30 @@ class BrowserRemote:
             if self.bridge is socket:
                 self.bridge = None
                 print("[Browser] Chrome disconnected", flush=True)
+
+    async def _pair(self, socket: ClientSocket, messages: AsyncIterator[str]) -> bool:
+        """Comprueba que del otro lado está la extensión emparejada, y le prueba que esta es la Mac.
+
+        Args:
+            socket: Conexión del service worker de la extensión.
+            messages: Texto de cada mensaje que llega por ella.
+
+        Returns:
+            Si la extensión firmó bien. Ejemplo: `False` con un código distinto o sin código.
+        """
+        token = self.pairing_token
+        if not token:
+            return False
+        try:
+            hello = BridgeHello.model_validate_json(
+                await asyncio.wait_for(anext(messages), PAIRING_TIMEOUT_SECONDS)
+            )
+            nonce = new_nonce()
+            greeting = BridgeHello(nonce=nonce, proof=sign(token, "server", hello.nonce))
+            await socket.send_str(greeting.model_dump_json())
+            answer = BridgeProof.model_validate_json(
+                await asyncio.wait_for(anext(messages), PAIRING_TIMEOUT_SECONDS)
+            )
+        except (TimeoutError, ValidationError, StopAsyncIteration, ConnectionError):
+            return False
+        return proof_matches(token, "extension", nonce, answer.proof)

@@ -30,8 +30,9 @@ class PhotoTaker:
 
         Args:
             socket: Pantalla que tiene la cámara.
-            ignore_cooldown: Si no hace falta la espera entre fotos.
-            ambient: Si Nova mira por su cuenta; la interfaz no la pone en el chat.
+            ignore_cooldown: Si no hace falta la espera entre fotos. Ejemplo: `False`.
+            ambient: Si Nova mira por su cuenta; la interfaz no la pone en el chat. Ejemplo:
+                `True` en un vistazo.
 
         Returns:
             La foto, o el motivo por el que no se obtuvo.

@@ -27,7 +27,10 @@ def gesture_message(gesture: Gesture) -> str:
         gesture: Gesto detectado.
 
     Returns:
-        La descripción, entre corchetes para distinguirla de lo que yo escribo.
+        La descripción, entre corchetes para distinguirla de lo que yo escribo. Ejemplo:
+        `"[Carlos just gave you a thumbs up at the camera, ... Do not write [[photo]].]"`.
+
+
     """
     description = next(text for name, text, _, _ in GESTURES if name == gesture)
     return (

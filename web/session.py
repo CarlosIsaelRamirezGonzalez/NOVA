@@ -33,10 +33,10 @@ class SessionGuard:
         """Compara la contraseña en tiempo constante.
 
         Args:
-            attempt: Lo que escribió el usuario.
+            attempt: Lo que escribió el usuario. Ejemplo: `"luna-azul-42"`.
 
         Returns:
-            Si coincide.
+            Si coincide. Ejemplo: `False`.
         """
         return hmac.compare_digest(attempt.encode(), self.password)
 
@@ -44,10 +44,12 @@ class SessionGuard:
         """Crea el valor de la cookie: su vencimiento y una firma.
 
         Args:
-            now: Momento actual en segundos; se puede fijar en las pruebas.
+            now: Momento actual en segundos; se puede fijar en las pruebas. Ejemplo:
+                `1798000000.0`, o `None` para usar el reloj.
 
         Returns:
-            El valor de la cookie.
+            El valor de la cookie. Ejemplo:
+            `"1800592000.e524df3e3e5f67ec81249d584a8052ae5d236a5091a200e6f759f3a8e8ff99ab"`.
         """
         expires = str(int(_current_time(now) + SESSION_SECONDS))
         return f"{expires}.{self._sign(expires)}"
@@ -56,11 +58,13 @@ class SessionGuard:
         """Comprueba la firma y el vencimiento de una cookie.
 
         Args:
-            value: Valor de la cookie, si el navegador la mandó.
-            now: Momento actual en segundos; se puede fijar en las pruebas.
+            value: Valor de la cookie, si el navegador la mandó. Ejemplo:
+                `"1800592000.e524df3e3e5f67ec81249d584a8052ae5d236a5091a200e6f759f3a8e8ff99ab"`.
+            now: Momento actual en segundos; se puede fijar en las pruebas. Ejemplo:
+                `1798000000.0`, o `None` para usar el reloj.
 
         Returns:
-            Si la sesión es auténtica y sigue vigente.
+            Si la sesión es auténtica y sigue vigente. Ejemplo: `False` si ya venció.
         """
         expires, _, signature = (value or "").partition(".")
         if not expires.isdigit():
@@ -73,10 +77,11 @@ class SessionGuard:
         """Firma el vencimiento de una sesión.
 
         Args:
-            expires: Vencimiento en segundos, como texto.
+            expires: Vencimiento en segundos, como texto. Ejemplo: `"1800592000"`.
 
         Returns:
-            La firma en hexadecimal.
+            La firma en hexadecimal. Ejemplo:
+            `"e524df3e3e5f67ec81249d584a8052ae5d236a5091a200e6f759f3a8e8ff99ab"`.
         """
         return hmac.new(self.signing_key, expires.encode(), hashlib.sha256).hexdigest()
 
@@ -85,11 +90,11 @@ def origin_matches_host(origin: str | None, hosts: list[str | None]) -> bool:
     """Acepta el WebSocket solo si lo abre la propia página de Nova.
 
     Args:
-        origin: Encabezado `Origin` del navegador.
+        origin: Encabezado `Origin` del navegador. Ejemplo: `"https://mi-nova.vercel.app"`.
         hosts: Dominios con los que llegó la petición (`Host` y el reenviado por Vercel).
 
     Returns:
-        Si el origen es este mismo sitio.
+        Si el origen es este mismo sitio. Ejemplo: `True`.
     """
     if not origin:
         return False
@@ -101,9 +106,9 @@ def _current_time(now: float | None) -> float:
     """Devuelve el momento fijado o el actual.
 
     Args:
-        now: Momento fijado en las pruebas, o `None` para usar el reloj.
+        now: Momento fijado en las pruebas, o `None` para usar el reloj. Ejemplo: `1798000000.0`.
 
     Returns:
-        Segundos desde la época.
+        Segundos desde la época. Ejemplo: `1798000000.0`.
     """
     return time.time() if now is None else now

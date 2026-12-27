@@ -10,6 +10,7 @@ MEMORY_COLUMNS = "id, kind, content, importance, emotions, source_message_id, cr
 class MemoriesTable(MessagesTable, Database):
     """Los recuerdos; al borrar uno se borra también la plática de donde salió."""
 
+    @serialized
     def add_memory(
         self,
         kind: MemoryKind,

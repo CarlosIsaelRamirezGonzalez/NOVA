@@ -127,10 +127,10 @@ def describe_elapsed(seconds: float) -> str:
     """Expresa un lapso de tiempo de forma legible para el modelo.
 
     Args:
-        seconds: Segundos transcurridos.
+        seconds: Segundos transcurridos. Ejemplo: `7300.0`.
 
     Returns:
-        El lapso redondeado a la unidad más natural, en inglés.
+        El lapso redondeado a la unidad más natural, en inglés. Ejemplo: `"2 hour(s)"`.
     """
     if seconds < SECONDS_PER_MINUTE:
         return "moments"
@@ -148,7 +148,8 @@ def time_context(store: MemoryStore | None) -> str:
         store: Memoria con la hora de mi último mensaje, si la hay.
 
     Returns:
-        La nota para el modelo.
+        La nota para el modelo. Ejemplo:
+        `"Current local date and time, for your reference only: Sunday, 2026-12-27 18:40. ..."`.
     """
     now = datetime.now().astimezone().strftime("%A, %Y-%m-%d %H:%M")
     last = store.last_user_message_at() if store else None
@@ -165,12 +166,13 @@ def voice_note(user_input: str, spoken: bool, voice: VoiceCheck | None) -> str |
     """Le dice al modelo si quien habló parece ser yo.
 
     Args:
-        user_input: Mi mensaje.
-        spoken: Si llegó por el micrófono de la Mac.
+        user_input: Mi mensaje. Ejemplo: `"Nova, apréndete mi voz"`.
+        spoken: Si llegó por el micrófono de la Mac. Ejemplo: `False` si lo escribí.
         voice: Resultado de comparar la voz con la mía.
 
     Returns:
-        La nota, o `None` si no hay nada que decir.
+        La nota, o `None` si no hay nada que decir. Ejemplo:
+        `"He typed a request to learn his voice. ..."`.
     """
     if not spoken:
         return VOICE_BY_TEXT_NOTE if VOICE_REQUEST.search(user_input) else None
@@ -183,10 +185,13 @@ def forget_result_note(erased: int) -> str:
     """Redacta para el modelo cuánto se borró al pedirle que olvidara algo.
 
     Args:
-        erased: Cuántos recuerdos, observaciones o huellas se borraron.
+        erased: Cuántos recuerdos, observaciones o huellas se borraron. Ejemplo: `2`.
 
     Returns:
-        La nota para que lo confirme.
+        La nota para que lo confirme. Ejemplo:
+        `"You erased 2 memory(ies). Confirm it in one brief line, without repeating what it said."`.
+
+
     """
     if erased:
         return (

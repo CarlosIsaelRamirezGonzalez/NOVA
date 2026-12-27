@@ -46,7 +46,9 @@ def turn_notes(turn: TurnInput, known: TurnContext) -> str:
         known: Lo que se sabe al empezar.
 
     Returns:
-        Las notas, separadas por líneas en blanco.
+        Las notas, separadas por líneas en blanco. Ejemplo:
+        `"Current local date and time, ...\\n\\nCarlos's camera is off, ...\\n\\nBefore you ..."`.
+
     """
     browser_note = None
     if known.browser and not turn.is_gesture:

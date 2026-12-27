@@ -95,9 +95,9 @@ class ReportService:
 
         Args:
             client: Cliente de la API de Anthropic.
-            sender: Cuenta de Gmail que envía.
-            app_password: Contraseña de aplicación de esa cuenta.
-            recipient: A quién llegan los reportes.
+            sender: Cuenta de Gmail que envía. Ejemplo: `"nova.reportes@example.com"`.
+            app_password: Contraseña de aplicación de esa cuenta. Ejemplo: `"abcd efgh ijkl mnop"`.
+            recipient: A quién llegan los reportes. Ejemplo: `"usuario@example.com"`.
             usage: Registro de gastos; sin él, no se lleva la cuenta.
         """
         self.client = client
@@ -115,7 +115,9 @@ class ReportService:
 
         Args:
             request: Qué pedí, con sus detalles.
-            conversation: Los mensajes recientes, ya sin etiquetas.
+                Ejemplo: `"Investiga los mejores micrófonos USB para podcast"`.
+            conversation: Los mensajes recientes, ya sin etiquetas. Ejemplo:
+                `"Carlos: ¿Me ayudas con el micrófono?\\nNova: ¡Claro! ¿Para qué lo quieres?"`.
         """
         # Se conserva la referencia a la tarea para que no se pierda antes de terminar.
         task = asyncio.create_task(self._run(request, conversation))
@@ -128,8 +130,9 @@ class ReportService:
         Un fallo aquí nunca tumba a Nova: se avisa en el chat y el detalle queda en la terminal.
 
         Args:
-            request: Qué pedí.
-            conversation: Los mensajes recientes.
+            request: Qué pedí. Ejemplo: `"Investiga los mejores micrófonos USB para podcast"`.
+            conversation: Los mensajes recientes. Ejemplo:
+                `"Carlos: ¿Me ayudas con el micrófono?\\nNova: ¡Claro! ¿Para qué lo quieres?"`.
         """
         async with self.limit:
             print(f"[Report] started: {request[:80]}", flush=True)
@@ -165,14 +168,15 @@ class ReportService:
         """Pide el reporte a Claude, que puede investigar antes de escribir.
 
         Args:
-            request: Qué pedí.
-            conversation: Los mensajes recientes.
+            request: Qué pedí. Ejemplo: `"Investiga los mejores micrófonos USB para podcast"`.
+            conversation: Los mensajes recientes. Ejemplo:
+                `"Carlos: ¿Me ayudas con el micrófono?\\nNova: ¡Claro! ¿Para qué lo quieres?"`.
 
         Returns:
             El asunto, el cuerpo en Markdown y las fuentes.
 
         Raises:
-            RuntimeError: Si Claude declinó o no devolvió texto.
+            RuntimeError: Si Claude declinó, no devolvió texto o se quedó en pausa.
         """
         today = datetime.now().astimezone().strftime("%A, %Y-%m-%d")
         prompt = REPORT_PROMPT.format(today=today, request=request, conversation=conversation or "(none)")
@@ -201,6 +205,9 @@ class ReportService:
             # Sin mensaje nuevo: la API ve la herramienta pendiente y sigue donde se quedó.
             messages.append(ApiMessage(role="assistant", content=final.content))
 
+        # Si después de todos los reintentos sigue en pausa, el reporte está a medias: no se manda.
+        if final is not None and final.stop_reason == "pause_turn":
+            raise RuntimeError("Report still paused after every continuation")
         if final is None or final.stop_reason == "refusal":
             raise RuntimeError(f"Report declined: {final.stop_details if final else None}")
         return self._parse(final.content)
@@ -243,7 +250,8 @@ class ReportService:
 
         Args:
             draft: Reporte original.
-            body: Markdown con las imágenes ya en su lugar.
+            body: Markdown con las imágenes ya en su lugar. Ejemplo:
+                `'# Resumen\\n\\n<img src="cid:1735.42@nova.local" alt="Diagrama">'`.
             diagrams: Imágenes de los diagramas.
 
         Returns:

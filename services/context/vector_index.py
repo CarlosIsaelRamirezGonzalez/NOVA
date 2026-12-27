@@ -26,8 +26,9 @@ class VectorIndex:
         """Guarda las rutas; el modelo se carga después con `open`.
 
         Args:
-            vector_path: Carpeta donde Qdrant guarda el índice.
-            models_path: Carpeta del modelo de embeddings.
+            vector_path: Carpeta donde Qdrant guarda el índice. Ejemplo:
+                `Path(".../Nova/data/qdrant")`.
+            models_path: Carpeta del modelo de embeddings. Ejemplo: `Path(".../Nova/data/models")`.
         """
         self.vector_path = vector_path
         self.models_path = models_path
@@ -41,7 +42,7 @@ class VectorIndex:
         """Indica si ya se puede buscar.
 
         Returns:
-            Si el modelo y el índice están cargados.
+            Si el modelo y el índice están cargados. Ejemplo: `False` antes de `open`.
         """
         return self.embedder is not None and self.client is not None
 
@@ -83,7 +84,7 @@ class VectorIndex:
         """Quita un recuerdo del índice, por ejemplo si quedó obsoleto.
 
         Args:
-            memory_id: Identificador del recuerdo.
+            memory_id: Identificador del recuerdo. Ejemplo: `57`.
         """
         if self.client:
             with self.lock:
@@ -93,8 +94,8 @@ class VectorIndex:
         """Busca los recuerdos con un significado parecido.
 
         Args:
-            query: Texto de búsqueda.
-            limit: Cuántos resultados devolver como máximo.
+            query: Texto de búsqueda. Ejemplo: `"¿Cómo se llama mi perra?"`.
+            limit: Cuántos resultados devolver como máximo. Ejemplo: `15`.
 
         Returns:
             Los resultados, del más parecido al menos parecido.
@@ -110,8 +111,8 @@ class VectorIndex:
         """Busca los recuerdos con significado más parecido a otro recuerdo.
 
         Args:
-            memory_id: Recuerdo de referencia.
-            limit: Cuántos vecinos devolver como máximo.
+            memory_id: Recuerdo de referencia. Ejemplo: `57`.
+            limit: Cuántos vecinos devolver como máximo. Ejemplo: `4`.
 
         Returns:
             Los vecinos, sin incluir el propio recuerdo.
@@ -153,9 +154,9 @@ class VectorIndex:
         """Convierte un texto en su vector.
 
         Args:
-            text: Texto de entrada.
+            text: Texto de entrada. Ejemplo: `"Su perra se llama Mia."`.
 
         Returns:
-            El vector.
+            El vector, de 384 números. Ejemplo: `[0.0213, -0.0871, 0.0045, ...]`.
         """
         return [float(value) for value in next(iter(self.embedder.embed([text])))]

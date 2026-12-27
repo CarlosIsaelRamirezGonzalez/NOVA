@@ -16,14 +16,18 @@ class ClientSocket(Protocol):
 
     @property
     def closed(self) -> bool:
-        """Si la conexión ya se cerró."""
+        """Indica si la conexión ya se cerró.
+
+        Returns:
+            Si ya no se le puede enviar nada. Ejemplo: `False` mientras la pantalla siga abierta.
+        """
         ...
 
     async def send_str(self, data: str) -> None:
         """Envía un evento en JSON.
 
         Args:
-            data: El evento.
+            data: El evento. Ejemplo: `'{"type":"token","text":"Claro, "}'`.
         """
         ...
 
@@ -31,7 +35,7 @@ class ClientSocket(Protocol):
         """Envía un fragmento de audio.
 
         Args:
-            data: El audio.
+            data: El audio, en MP3. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         ...
 
@@ -114,10 +118,12 @@ def _visible_text(content: str) -> str:
     """Prepara un mensaje guardado para mostrarlo en el chat.
 
     Args:
-        content: Texto guardado, con etiquetas o la descripción de un gesto.
+        content: Texto guardado, con etiquetas o la descripción de un gesto. Ejemplo:
+            `"[[happy]] ¡Claro que sí!"`.
 
     Returns:
-        El texto para la interfaz.
+        El texto para la interfaz. Ejemplo: `"¡Claro que sí!"`, o
+        `"(Le hiciste pulgar arriba)"` si era un gesto.
     """
     for gesture, _, _, label in GESTURES:
         if content == gesture_message(gesture):

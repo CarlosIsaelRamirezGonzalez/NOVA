@@ -30,10 +30,14 @@ export function useEmotionBlend() {
     return () => clearInterval(timer)
   }, [])
 
-  // Descarta emociones que esta versión de la interfaz no conozca.
+  // Descarta emociones que esta versión de la interfaz no conozca, y limita la fuerza a 0–1: un valor
+  // inválido daría `NaN` en la pose y el personaje no se recuperaría hasta recargar.
   const receive = useCallback((components: { name: string; intensity: number }[]) => {
     setBlend(
-      components.filter((item): item is EmotionComponent => (EMOTIONS as readonly string[]).includes(item.name)),
+      components
+        .filter((item): item is EmotionComponent => (EMOTIONS as readonly string[]).includes(item.name))
+        .filter((item) => Number.isFinite(item.intensity))
+        .map((item) => ({ ...item, intensity: Math.min(1, Math.max(0, item.intensity)) })),
     )
   }, [])
 

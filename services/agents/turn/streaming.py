@@ -62,7 +62,7 @@ class ReplyStreamer:
             """Registra texto ya sin la muletilla y lo manda limpio a la pantalla y a la voz.
 
             Args:
-                text: Lo que llegó, sin la muletilla.
+                text: Lo que llegó, sin la muletilla. Ejemplo: `"Listo [[sa"`.
 
             Returns:
                 Lo que traía, ya separado: texto, emociones y herramientas.
@@ -110,7 +110,7 @@ def _takes_tool(reply: StreamedReply, filtered: FilteredText, tools: ToolPermiss
         tools: Herramientas delicadas que se aceptan.
 
     Returns:
-        Si hay que dejar de leer la respuesta.
+        Si hay que dejar de leer la respuesta. Ejemplo: `True` si pidió buscar en internet.
     """
     if filtered.photo_requested:
         reply.photo_requested = True
@@ -141,8 +141,9 @@ async def _forward_text(text: str, chunking: ChunkingService, speech: SpeechPipe
     """Envía texto limpio a la pantalla y sus frases completas a la voz.
 
     Args:
-        text: Texto ya sin etiquetas.
-        chunking: Acumulador de frases de la llamada.
+        text: Texto ya sin etiquetas. Ejemplo: `"¡Claro que sí! "`.
+        chunking:
+ Acumulador de frases de la llamada.
         speech: Voz del turno.
         channel: Pantalla del turno.
     """

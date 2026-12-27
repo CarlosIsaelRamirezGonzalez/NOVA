@@ -59,6 +59,7 @@ que pueden requerir sus claves de entonces; para el video, conviene grabarlas ta
 | Haiku 5.5 sin razonamiento | Modelos que razonan | En conversación en vivo importa empezar a hablar pronto |
 | Turso | Otra base en la nube | Compatible con SQLite y con plan gratis |
 | Vosk con palabras parecidas para "Oye Nova" | Solo la frase | Solo la frase se activaba por error casi siempre |
+| Emparejar extensión y Mac con firmas mutuas | Que la extensión mande una contraseña | Con una contraseña, un programa que tomara el puerto la aceptaría y seguiría dando órdenes; con firmas, cada lado prueba quién es y el código nunca viaja |
 | Whisper local para transcribir | Servicio de pago | Sin costo y sin mandar audio a internet |
 | Electron | Tauri | Sin instalar Rust, y usa el mismo Chromium donde ya se probó la animación |
 | Voz juvenil y de caricatura (Betty) | La voz cálida de antes | La anterior sonaba sensual; Nova es un robot pequeño. Se eligió escuchando siete muestras |

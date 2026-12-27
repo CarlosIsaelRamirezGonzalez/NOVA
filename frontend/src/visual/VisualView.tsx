@@ -2,6 +2,7 @@
 
 import { useEscapeToClose } from '@/app/useEscapeToClose'
 import type { VisualObservation, VisualProfile } from '@/connection/protocol'
+import { ConfirmButton } from '@/visual/ConfirmButton'
 
 /** Nombre de cada campo en la interfaz. */
 const FIELD_LABELS: Record<keyof VisualObservation, string> = {
@@ -112,14 +113,9 @@ export function VisualView({ profile, onForget, onForgetFace, onClose }: Props) 
                 : 'Todavía no te reconoce. Dile "Nova, apréndete mi cara" estando solo, de frente y con buena luz.'}
             </p>
           </div>
+          {/* Borrar pide confirmación porque no se puede deshacer */}
           {profile?.face_enrolled && (
-            <button
-              type="button"
-              onClick={onForgetFace}
-              className="shrink-0 rounded-full border border-alert px-3 py-1 font-pixel text-sm text-alert outline-none hover:bg-panel focus-visible:border-glow"
-            >
-              Borrar mi cara
-            </button>
+            <ConfirmButton label="Borrar mi cara" confirmLabel="Sí, borrarla" onConfirm={onForgetFace} />
           )}
         </section>
 
@@ -148,13 +144,7 @@ export function VisualView({ profile, onForget, onForgetFace, onClose }: Props) 
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-pixel text-lg">Observaciones ({observations.length})</h2>
             {observations.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onForget(null)}
-                className="rounded-full border border-alert px-3 py-1 font-pixel text-sm text-alert outline-none hover:bg-panel focus-visible:border-glow"
-              >
-                Borrar todo
-              </button>
+              <ConfirmButton label="Borrar todo" confirmLabel="Sí, borrar todo" onConfirm={() => onForget(null)} />
             )}
           </div>
           {observations.length === 0 ? (

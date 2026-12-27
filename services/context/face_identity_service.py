@@ -46,7 +46,7 @@ def decode_photo(data_url: str) -> Image.Image:
     """Convierte una foto recibida en una imagen.
 
     Args:
-        data_url: Foto como data URL.
+        data_url: Foto como data URL. Ejemplo: `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
 
     Returns:
         La imagen en RGB.
@@ -85,8 +85,9 @@ class FaceIdentityService:
         """Guarda las rutas; los modelos se cargan hasta que hacen falta.
 
         Args:
-            models_path: Carpeta con los modelos ONNX.
-            profile_path: Archivo local con la huella de la cara.
+            models_path: Carpeta con los modelos ONNX. Ejemplo: `Path(".../Nova/data/models/face")`.
+            profile_path: Archivo local con la huella de la cara. Ejemplo:
+                `Path(".../Nova/data/face_profile.npy")`.
         """
         self.models_path = models_path
         self.profile_path = profile_path
@@ -98,7 +99,7 @@ class FaceIdentityService:
         """Indica si los modelos están descargados.
 
         Returns:
-            Si se puede reconocer caras en este equipo.
+            Si se puede reconocer caras en este equipo. Ejemplo: `False` si faltan los modelos.
         """
         return (self.models_path / DETECTOR_FILE).exists() and (
             self.models_path / RECOGNIZER_FILE
@@ -109,7 +110,7 @@ class FaceIdentityService:
         """Indica si ya aprendió mi cara.
 
         Returns:
-            Si existe la huella.
+            Si existe la huella. Ejemplo: `True`.
         """
         return self.profile_path.exists()
 
@@ -191,7 +192,7 @@ class FaceIdentityService:
             scores: Confianza de cada uno.
 
         Returns:
-            Los índices que se conservan.
+            Los índices que se conservan, del más confiable al menos. Ejemplo: `[2, 0]`.
         """
         order = list(np.argsort(-scores))
         kept: list[int] = []
@@ -238,7 +239,8 @@ class FaceIdentityService:
         """Aprende mi cara; solo usa fotos donde aparece una sola persona, clara.
 
         Args:
-            photos: Fotos como data URL.
+            photos: Fotos como data URL. Ejemplo:
+                `["data:image/jpeg;base64,/9j/4AAQ...", "data:image/jpeg;base64,/9j/4BBR..."]`.
 
         Returns:
             Cuántas sirvieron y si ya quedó aprendida.
@@ -278,7 +280,7 @@ class FaceIdentityService:
         """Comprueba si aparezco en una foto. Las huellas de la foto no se conservan.
 
         Args:
-            data_url: Foto como data URL.
+            data_url: Foto como data URL. Ejemplo: `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
 
         Returns:
             Cuántas caras hay y si una es la suya, o `None` si todavía no la aprendió.
@@ -297,7 +299,7 @@ class FaceIdentityService:
         """Borra la huella de la cara para siempre.
 
         Returns:
-            Si había una.
+            Si había una. Ejemplo: `False` si nunca aprendió la cara.
         """
         if not self.is_enrolled:
             return False

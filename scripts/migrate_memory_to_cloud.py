@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import DEFAULT_MEMORY_PATH, Config  # noqa: E402
 from services.context.memory_store import MemoryStore  # noqa: E402
 
-TABLES = ("messages", "mood", "memories", "api_usage")
+TABLES = ("messages", "mood", "memories", "visual_observations", "api_usage")
 TIME_DECIMALS = 4
 
 
@@ -23,7 +23,7 @@ def table_fingerprint(connection: object, table: str) -> tuple[int, str]:
 
     Args:
         connection: Conexión con la interfaz de `sqlite3`.
-        table: Nombre de la tabla.
+        table: Nombre de la tabla. Ejemplo: `"messages"`.
 
     Returns:
         El número de filas y una huella de todo su contenido.

@@ -19,8 +19,9 @@ class Greeter:
 
         Args:
             tts: Convierte texto en voz.
-            voice_id: Voz de Nova; si cambia, los audios guardados ya no sirven.
-            folder: Dónde se guardan los audios.
+            voice_id: Voz de Nova; si cambia, los audios guardados ya no sirven. Ejemplo:
+                `"iV6xDQ4wcM3ZcXDx30GB"`.
+            folder: Dónde se guardan los audios. Ejemplo: `Path(".../Nova/data/greetings")`.
         """
         self.tts = tts
         self.voice_id = voice_id
@@ -31,7 +32,7 @@ class Greeter:
         """Elige un saludo distinto del anterior.
 
         Returns:
-            El saludo.
+            El saludo. Ejemplo: `"¿Qué onda?"`.
         """
         greeting = random.choice([text for text in GREETINGS if text != self.last])
         self.last = greeting
@@ -42,10 +43,10 @@ class Greeter:
 
         Args:
             session: Sesión HTTP compartida.
-            text: La frase.
+            text: La frase. Ejemplo: `"Aquí estoy."`.
 
         Returns:
-            El audio en MP3, o `None` si no se pudo generar.
+            El audio en MP3, o `None` si no se pudo generar. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         key = hashlib.sha256(f"{self.voice_id}:{text}".encode()).hexdigest()[:16]
         path = self.folder / f"{key}.mp3"

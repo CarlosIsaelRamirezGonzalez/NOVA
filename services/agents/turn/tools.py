@@ -167,7 +167,9 @@ def choose_tools(text: str, available: AvailableTools) -> tuple[list[ToolDefinit
     Escribir y aprender mi cara, solo si lo pido en este mensaje.
 
     Args:
-        text: Mi mensaje, o la descripción de un gesto entre corchetes.
+        text: Mi mensaje, o la descripción de un gesto entre corchetes. Ejemplo:
+            `"Nova, escríbele a Mia que ya voy en camino"`.
+
         available: Qué herramientas existen ahora.
 
     Returns:

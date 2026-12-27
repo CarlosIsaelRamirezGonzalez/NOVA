@@ -44,8 +44,9 @@ class VoiceIdentityService:
         """Guarda las rutas; el modelo se carga hasta que hace falta.
 
         Args:
-            models_path: Carpeta con el modelo ONNX.
-            profile_path: Archivo local con la huella de la voz.
+            models_path: Carpeta con el modelo ONNX. Ejemplo: `Path(".../Nova/data/models/voice")`.
+            profile_path: Archivo local con la huella de la voz. Ejemplo:
+                `Path(".../Nova/data/voice_profile.npy")`.
         """
         self.models_path = models_path
         self.profile_path = profile_path
@@ -58,7 +59,7 @@ class VoiceIdentityService:
         """Indica si el modelo está descargado.
 
         Returns:
-            Si se pueden reconocer voces en este equipo.
+            Si se pueden reconocer voces en este equipo. Ejemplo: `False` si falta el modelo.
         """
         return (self.models_path / MODEL_FILE).exists()
 
@@ -67,7 +68,7 @@ class VoiceIdentityService:
         """Indica si ya aprendió mi voz.
 
         Returns:
-            Si existe la huella.
+            Si existe la huella. Ejemplo: `True`.
         """
         return self.profile_path.exists()
 
@@ -199,7 +200,7 @@ class VoiceIdentityService:
         """Borra la huella de la voz para siempre.
 
         Returns:
-            Si había una.
+            Si había una. Ejemplo: `False` si nunca aprendió la voz.
         """
         if not self.is_enrolled:
             return False

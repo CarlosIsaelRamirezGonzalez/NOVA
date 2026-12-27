@@ -77,10 +77,13 @@ class SurroundingsService:
         """Le pide a Claude que entienda un vistazo y decida si hablar.
 
         Args:
-            photo_data_url: Foto recién tomada, como data URL.
+            photo_data_url: Foto recién tomada, como data URL. Ejemplo:
+                `"data:image/jpeg;base64,/9j/4AAQSkZJRg..."`.
             kind: Qué la hizo mirar.
-            reason: El motivo en palabras.
-            conversation: Lo reciente de la plática, sin etiquetas.
+            reason: El motivo en palabras. Ejemplo:
+                `"you heard what sounded like glass (82% sure)"`.
+            conversation: Lo reciente de la plática, un mensaje por línea; vacío si no hay.
+                Ejemplo: `"...: Ya llegué a la casa.\nNova: ¡Qué bueno! ¿Cómo te fue?"`.
             face: Si una revisión local reconoció a Carlos en la foto.
 
         Returns:
@@ -99,6 +102,7 @@ class SurroundingsService:
 
         prompt = GLANCE_PROMPT.format(reason=reason, context="\n\n".join(context_lines))
         request = ChatRequest(
+            purpose="glance",
             model=GLANCE_MODEL,
             messages=[
                 ChatMessage(role="system", content=prompt.strip()),
@@ -135,8 +139,9 @@ class SurroundingsService:
 
         Args:
             kind: Qué la hizo mirar.
-            reason: El motivo en palabras.
-            observation: Lo que vio.
+            reason: El motivo en palabras. Ejemplo:
+                `"you heard what sounded like glass (82% sure)"`.
+            observation: Lo que vio. Ejemplo: `"He is at his desk, typing, and seems calm."`.
         """
         self.notes.append(SurroundingsNote(at=self.clock(), kind=kind, reason=reason, observation=observation))
         del self.notes[:-MAX_NOTES]
@@ -145,7 +150,9 @@ class SurroundingsService:
         """Resume lo reciente que notó del entorno, para la siguiente respuesta.
 
         Returns:
-            La nota, o `None` si no notó nada en las últimas horas.
+            La nota, o `None` si no notó nada en las últimas horas. Ejemplo: `"What you noticed
+            around ... on your own recently, ...:\n- 14:05 (a routine glance): He is at his desk,
+            typing, and seems calm."`.
         """
         now = self.clock()
         recent = [note for note in self.notes if now - note.at < NOTE_LIFETIME_SECONDS]

@@ -45,7 +45,7 @@ class MemoryEraser:
         """Le pide a Claude que interprete qué quiero olvidar.
 
         Args:
-            user_input: Mensaje con el que lo pedí.
+            user_input: Mensaje con el que lo pedí. Ejemplo: `"Olvida lo que te conté de Mia."`.
 
         Returns:
             Los recuerdos y las palabras que hay que borrar.
@@ -57,8 +57,9 @@ class MemoryEraser:
         """Borra recuerdos, sus vectores y los mensajes que los mencionan.
 
         Args:
-            memory_ids: Recuerdos que se van a borrar.
-            search_terms: Palabras específicas de los mensajes que se van a borrar.
+            memory_ids: Recuerdos que se van a borrar. Ejemplo: `[12, 57]`.
+            search_terms: Palabras específicas de los mensajes que se van a borrar. Ejemplo:
+                `["Mia"]`.
 
         Returns:
             Los recuerdos borrados.
@@ -83,7 +84,7 @@ class MemoryEraser:
         """Construye la petición para interpretar qué hay que olvidar.
 
         Args:
-            user_input: Mensaje con el que lo pedí.
+            user_input: Mensaje con el que lo pedí. Ejemplo: `"Olvida lo que te conté de Mia."`.
 
         Returns:
             La petición lista para enviarse.

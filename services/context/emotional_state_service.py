@@ -27,7 +27,8 @@ class EmotionalStateService:
         """Recupera el último ánimo guardado, o inicia en calma.
 
         Args:
-            half_life_seconds: Segundos en que una emoción pierde la mitad de su fuerza.
+            half_life_seconds: Segundos en que una emoción pierde la mitad de su fuerza. Ejemplo:
+                `60.0`.
             clock: Reloj en segundos reales, para que el ánimo también se desvanezca mientras
                 Nova está apagada; se puede sustituir en las pruebas.
             store: Memoria persistente; sin ella, el ánimo se pierde al cerrar.
@@ -51,7 +52,9 @@ class EmotionalStateService:
         """
         # Aplica el desvanecimiento acumulado desde la última actualización.
         now = self.clock()
-        factor = 0.5 ** ((now - self.updated_at) / self.half_life_seconds)
+        # Con el reloj de otra copia adelantado, el tiempo saldría negativo y el ánimo crecería
+        # por encima de 1, que el esquema rechaza.
+        factor = min(1.0, 0.5 ** ((now - self.updated_at) / self.half_life_seconds))
         self.updated_at = now
 
         # Reduce cada emoción y olvida las que ya casi no se sienten.
@@ -140,7 +143,9 @@ class EmotionalStateService:
         """Redacta el estado actual para incluirlo en la petición al modelo.
 
         Returns:
-            La descripción en inglés, o `None` si Nova está en calma.
+            La descripción en inglés, o `None` si Nova está en calma. Ejemplo: `"Your feelings
+            still lingering from before this message: sad 0.62, angry 0.21 (0 to 1). Your tag
+            must state what you feel now: ..."`.
         """
         components = self.current().components
         if not components:

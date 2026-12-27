@@ -188,3 +188,36 @@ class BrowseDoneEvent(BaseModel):
     """
 
     type: Literal["browse_done"] = "browse_done"
+
+
+# Un número aleatorio de 16 bytes en hexadecimal, o una firma HMAC-SHA256 en hexadecimal.
+BridgeHex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32,64}$")]
+
+
+class BridgeHello(BaseModel):
+    """Saludo del puente entre la extensión y la Mac: cada lado prueba que conoce el código.
+
+    La extensión lo manda con un número al azar. La Mac contesta con el suyo y la firma del de la
+    extensión; así la extensión sabe que no le habla otro programa que tomó el puerto.
+
+    Attributes:
+        type: Discriminador del mensaje.
+        nonce: Número al azar que el otro lado debe firmar.
+        proof: Firma del número del otro lado con el código; la extensión no la manda.
+    """
+
+    type: Literal["hello"] = "hello"
+    nonce: BridgeHex
+    proof: BridgeHex | None = None
+
+
+class BridgeProof(BaseModel):
+    """Respuesta de la extensión: la firma del número de la Mac con el código de emparejamiento.
+
+    Attributes:
+        type: Discriminador del mensaje.
+        proof: Firma HMAC-SHA256 en hexadecimal.
+    """
+
+    type: Literal["proof"] = "proof"
+    proof: BridgeHex

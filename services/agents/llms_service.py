@@ -57,10 +57,11 @@ def _note(text: str) -> str:
     """Marca un texto como nota de la aplicación, para distinguirlo de lo que digo yo.
 
     Args:
-        text: Contenido de la nota.
+        text: Contenido de la nota. Ejemplo: `"Pasaron 3 horas desde la última plática."`.
 
     Returns:
-        El texto entre etiquetas.
+        El texto entre etiquetas. Ejemplo:
+        `"<system_note>\\nPasaron 3 horas desde la última plática.\\n</system_note>"`.
     """
     safe_text = text.replace("</system_note>", "")
     return f"<system_note>\n{safe_text}\n</system_note>"
@@ -207,17 +208,21 @@ class LLMService:
         """
         tool_name = ""
         tool_arguments = ""
+        # Solo se usa una herramienta por turno: si pide dos, sus argumentos no deben mezclarse.
+        tool_index: int | None = None
         async with self.client.messages.stream(**_api_params(request).api()) as stream:
             # Se registra aunque yo la interrumpa: lo ya generado también se cobra.
             try:
                 async for event in stream:
-                    if event.type == "content_block_start" and event.content_block.type == "tool_use":
-                        tool_name = event.content_block.name
+                    is_start = event.type == "content_block_start"
+                    is_tool_start = is_start and event.content_block.type == "tool_use"
+                    if is_tool_start and tool_index is None:
+                        tool_name, tool_index = event.content_block.name, event.index
                     if event.type != "content_block_delta":
                         continue
                     if event.delta.type == "text_delta" and event.delta.text:
                         yield event.delta.text
-                    elif event.delta.type == "input_json_delta":
+                    elif event.delta.type == "input_json_delta" and event.index == tool_index:
                         tool_arguments += event.delta.partial_json
                 final = await stream.get_final_message()
             finally:
@@ -252,7 +257,7 @@ class LLMService:
             request: Petición para la API.
 
         Returns:
-            El texto de la respuesta.
+            El texto de la respuesta. Ejemplo: `"Platicaron sobre el viaje a Cancún."`.
 
         Raises:
             RuntimeError: Si Claude no devolvió texto.
@@ -270,10 +275,11 @@ class LLMService:
         """Convierte los argumentos de la herramienta en una etiqueta de búsqueda.
 
         Args:
-            arguments: Argumentos en JSON.
+            arguments: Argumentos en JSON. Ejemplo: `'{"query": "clima en Monterrey"}'`.
 
         Returns:
-            La etiqueta, o una cadena vacía si los argumentos no son válidos.
+            La etiqueta, o una cadena vacía si los argumentos no son válidos. Ejemplo:
+            `"[[search: clima en Monterrey]]"`.
         """
         try:
             query = SearchArguments.model_validate_json(arguments).query
@@ -289,10 +295,11 @@ class LLMService:
         """Convierte los argumentos de la herramienta en una etiqueta de movimiento.
 
         Args:
-            arguments: Argumentos en JSON.
+            arguments: Argumentos en JSON. Ejemplo: `'{"place": "top_left"}'`.
 
         Returns:
-            La etiqueta, o una cadena vacía si los argumentos no son válidos.
+            La etiqueta, o una cadena vacía si los argumentos no son válidos. Ejemplo:
+            `"[[move: top_left]]"`.
         """
         try:
             return f"[[move: {MoveArguments.model_validate_json(arguments).place}]]"
@@ -304,10 +311,12 @@ class LLMService:
         """Convierte los argumentos de la herramienta en una etiqueta de escritura.
 
         Args:
-            arguments: Argumentos en JSON.
+            arguments: Argumentos en JSON. Ejemplo:
+                `'{"instructions": "Un correo para pedir vacaciones"}'`.
 
         Returns:
-            La etiqueta, o una cadena vacía si los argumentos no son válidos.
+            La etiqueta, o una cadena vacía si los argumentos no son válidos. Ejemplo:
+            `"[[write: Un correo para pedir vacaciones]]"`.
         """
         try:
             instructions = WriteArguments.model_validate_json(arguments).instructions
@@ -323,10 +332,12 @@ class LLMService:
         """Convierte los argumentos de la herramienta en una etiqueta de correo.
 
         Args:
-            arguments: Argumentos en JSON.
+            arguments: Argumentos en JSON. Ejemplo:
+                `'{"request": "Resumen de lo que platicamos hoy"}'`.
 
         Returns:
-            La etiqueta, o una cadena vacía si los argumentos no son válidos.
+            La etiqueta, o una cadena vacía si los argumentos no son válidos. Ejemplo:
+            `"[[email: Resumen de lo que platicamos hoy]]"`.
         """
         try:
             request = EmailArguments.model_validate_json(arguments).request
@@ -342,10 +353,11 @@ class LLMService:
         """Convierte los argumentos de la herramienta en una etiqueta de navegador.
 
         Args:
-            arguments: Argumentos en JSON.
+            arguments: Argumentos en JSON. Ejemplo: `'{"task": "Busca vuelos a Cancún"}'`.
 
         Returns:
-            La etiqueta, o una cadena vacía si los argumentos no son válidos.
+            La etiqueta, o una cadena vacía si los argumentos no son válidos. Ejemplo:
+            `"[[browse: Busca vuelos a Cancún]]"`.
         """
         try:
             task = BrowseArguments.model_validate_json(arguments).task

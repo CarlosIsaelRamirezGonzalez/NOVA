@@ -48,7 +48,8 @@ def tool_names(request: ChatRequest) -> set[str]:
         request: Petición de conversación.
 
     Returns:
-        Sus nombres.
+        Sus nombres. Ejemplo:
+        `{"forget_memory", "move_on_screen", "look_through_camera", "web_search"}`.
     """
     return {tool.name for tool in request.tools or []}
 
@@ -60,7 +61,8 @@ def sent_to_claude(request: ChatRequest) -> str:
         request: Petición de conversación.
 
     Returns:
-        La petición en JSON.
+        La petición en JSON. Ejemplo:
+        `'{"purpose":"conversation","model":"claude-haiku-5-5","messages":[...],...}'`.
     """
     return request.model_dump_json()
 
@@ -70,7 +72,7 @@ async def answer_photos(screen: Screen, count: int) -> None:
 
     Args:
         screen: Pantalla con la cámara.
-        count: Cuántas fotos responder.
+        count: Cuántas fotos responder. Ejemplo: `3`.
     """
     for index in range(1, count + 1):
         request = await screen.wait_for("photo_request", index)
@@ -92,7 +94,7 @@ async def test_search_says_a_phrase_searches_and_answers_from_the_results(
 
         Args:
             _service: El servicio de búsqueda; no se usa.
-            query: Qué buscar.
+            query: Qué buscar. Ejemplo: `"clima en Monterrey"`.
 
         Returns:
             Un resultado fijo.
@@ -128,7 +130,7 @@ async def test_failed_search_tells_claude_not_to_make_things_up(nova, claude, mo
 
         Args:
             _service: El servicio de búsqueda; no se usa.
-            query: Qué buscar.
+            query: Qué buscar. Ejemplo: `"dólar hoy"`.
         """
         return None
 
@@ -204,7 +206,15 @@ async def test_interrupted_reply_is_kept_up_to_where_it_got(nova, claude) -> Non
 async def test_email_report_starts_in_the_background_with_one_phrase(
     tmp_path: Path, claude: FakeClaude, voice: FakeVoice, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """El correo se prepara en segundo plano y Nova lo confirma con una frase, sin otra llamada."""
+    """El correo se prepara en segundo plano y Nova lo confirma con una frase, sin otra llamada.
+
+    Args:
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_email_report_starts_in_th0")`.
+        claude: Claude simulado.
+        voice: ElevenLabs simulado.
+        monkeypatch: Cambia el arranque del reporte por uno que solo lo anota.
+    """
     started: list[tuple[str, str]] = []
     monkeypatch.setattr(ReportService, "start", lambda _self, request, conversation: started.append((request, conversation)))
     config = make_config(tmp_path, gmail_address="nova@example.com", gmail_app_password="test")
@@ -234,7 +244,15 @@ async def test_email_report_starts_in_the_background_with_one_phrase(
 async def desktop_nova(
     tmp_path: Path, claude: FakeClaude, voice: FakeVoice, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[Connect, list[str]]]:
-    """Servidor con escritorio, pero sin teclear de verdad."""
+    """Servidor con escritorio, pero sin teclear de verdad.
+
+    Args:
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_write_only_when_asked_in_0")`.
+        claude: Claude simulado.
+        voice: ElevenLabs simulado.
+        monkeypatch: Cambia el tecleo real por uno que solo lo anota.
+    """
     from services.agents.writing_service import DesktopWriter
 
     written: list[str] = []
@@ -244,7 +262,7 @@ async def desktop_nova(
 
         Args:
             _writer: El que teclearía; no se usa.
-            instructions: Qué pedí escribir.
+            instructions: Qué pedí escribir. Ejemplo: `"dile que llego a las cinco"`.
 
         Returns:
             Que quedó escrito.
@@ -296,7 +314,15 @@ async def test_write_tag_is_ignored_if_i_did_not_ask_to_write(desktop_nova, clau
 async def test_learning_my_face_takes_three_photos(
     tmp_path: Path, claude: FakeClaude, voice: FakeVoice, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Aprender mi cara toma tres fotos y Claude cuenta cómo le fue."""
+    """Aprender mi cara toma tres fotos y Claude cuenta cómo le fue.
+
+    Args:
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_learning_my_face_takes_th0")`.
+        claude: Claude simulado.
+        voice: ElevenLabs simulado.
+        monkeypatch: Cambia el modelo de caras por uno que aprende sin modelo.
+    """
     from services.context.face_identity_service import FaceIdentityService
 
     enrolled: list[list[str]] = []
@@ -306,7 +332,7 @@ async def test_learning_my_face_takes_three_photos(
 
         Args:
             _faces: El servicio de caras; no se usa.
-            photos: Las fotos tomadas.
+            photos: Las fotos tomadas. Ejemplo: `["data:image/jpeg;base64,AAAA", ...]` (tres).
 
         Returns:
             Que la aprendió con todas.

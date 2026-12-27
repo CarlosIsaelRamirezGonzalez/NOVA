@@ -46,7 +46,7 @@ def kind_label(kind: MemoryKind) -> str:
         kind: Tipo del recuerdo.
 
     Returns:
-        El nombre de su nota en la bóveda.
+        El nombre de su nota en la bóveda. Ejemplo: `"Gustos"` para `"preference"`.
     """
     return next(label for name, label in KIND_LABELS if name == kind)
 
@@ -58,7 +58,7 @@ def emotion_label(emotion: Emotion) -> str:
         emotion: Emoción de un recuerdo.
 
     Returns:
-        El nombre de su nota en la bóveda.
+        El nombre de su nota en la bóveda. Ejemplo: `"Alegría"` para `"happy"`.
     """
     return next(label for name, label in EMOTION_LABELS if name == emotion)
 
@@ -70,7 +70,8 @@ def note_name(memory: Memory) -> str:
         memory: Recuerdo de la nota.
 
     Returns:
-        Un nombre único y válido como archivo, sin extensión.
+        Un nombre único y válido como archivo, sin extensión. Ejemplo:
+        `"0057 Su perra se llama Mia"`.
     """
     title = UNSAFE_FILENAME.sub("", memory.content).strip()[:MAX_TITLE_CHARS].rstrip(" .")
     return f"{memory.id:04d} {title}"
@@ -83,7 +84,7 @@ class ObsidianVault:
         """Guarda la ubicación de la bóveda.
 
         Args:
-            path: Carpeta de la bóveda.
+            path: Carpeta de la bóveda. Ejemplo: `Path(".../Nova/data/obsidian")`.
         """
         self.path = path
 
@@ -125,7 +126,8 @@ class ObsidianVault:
             names: Pares de identificador y nombre de nota.
 
         Returns:
-            El contenido en Markdown.
+            El contenido en Markdown. Ejemplo: `"---\ntipo: person\nimportancia: 0.80\nfecha:
+            2026-12-24 21:10\n---\n\nSu perra se llama Mia.\n\n**Tipo:** [[Personas]]\n..."`.
         """
         date = datetime.fromtimestamp(memory.created_at).strftime("%Y-%m-%d %H:%M")
         felt = [
@@ -190,7 +192,8 @@ class ObsidianVault:
             mood: Lo que siente Nova ahora.
 
         Returns:
-            El contenido en Markdown.
+            El contenido en Markdown. Ejemplo: `"# Memoria de Nova\n\n> Estas notas se generan
+            solas...\n\n**Recuerdos:** 42\n**Siente ahora:** Alegría 60%\n..."`.
         """
         feelings = ", ".join(f"{emotion_label(item.name)} {item.intensity:.0%}" for item in mood)
         kinds = [f"- [[{label}]]" for _, label in KIND_LABELS]

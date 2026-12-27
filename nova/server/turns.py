@@ -73,14 +73,18 @@ class TurnOutput:
 
     @property
     def can_browse(self) -> bool:
-        """Si hay un navegador que Nova pueda usar en este turno."""
+        """Indica si hay un navegador que Nova pueda usar en este turno.
+
+        Returns:
+            Si Chrome está conectado para este turno. Ejemplo: `False` sin la extensión.
+        """
         return self.browser_socket is not None
 
     async def token(self, text: str) -> None:
         """Envía un fragmento de la respuesta.
 
         Args:
-            text: Texto que se va a mostrar.
+            text: Texto que se va a mostrar. Ejemplo: `"Claro, "`.
         """
         await send(self.socket, TokenEvent(text=text))
 
@@ -88,7 +92,7 @@ class TurnOutput:
         """Envía el audio de una oración.
 
         Args:
-            data: El MP3.
+            data: El MP3. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         await self.socket.send_bytes(data)
 
@@ -106,7 +110,7 @@ class TurnOutput:
         """Pide una foto a la pantalla.
 
         Args:
-            ignore_cooldown: Si no hace falta la espera entre fotos.
+            ignore_cooldown: Si no hace falta la espera entre fotos. Ejemplo: `False`.
 
         Returns:
             La foto, o el motivo por el que no se obtuvo.
@@ -173,7 +177,11 @@ class TurnRunner:
 
     @property
     def busy(self) -> bool:
-        """Si hay un turno en curso."""
+        """Indica si hay un turno en curso.
+
+        Returns:
+            Si Nova está ocupada. Ejemplo: `True` mientras responde.
+        """
         return self.lock.locked()
 
     async def run(
@@ -189,11 +197,12 @@ class TurnRunner:
 
         Args:
             socket: Pantalla con la que se platica.
-            text: Mensaje del usuario.
-            camera_on: Si la cámara está encendida en este momento.
-            spoken: Si llegó por el micrófono de la Mac.
+            text: Mensaje del usuario. Ejemplo: `"¿Qué tal estuvo tu día?"`.
+            camera_on: Si la cámara está encendida en este momento. Ejemplo: `True`.
+            spoken: Si llegó por el micrófono de la Mac. Ejemplo: `False` si se escribió.
             voice: Si la voz era la mía.
             browser_on: Si le hablo desde la extensión de Chrome, que puede usar el navegador.
+                Ejemplo: `False`.
         """
         # Desde el panel, el navegador es el de esa misma conexión; si no, el que prestó Chrome.
         browser_socket = socket if browser_on else self.browser.lent()
@@ -220,8 +229,9 @@ class TurnRunner:
 
         Args:
             socket: Pantalla que lo muestra.
-            text: Lo que dice Nova.
-            user_text: Lo que pedí, si debe quedar en el historial.
+            text: Lo que dice Nova. Ejemplo: `"Va, escucho tu voz un momento."`.
+            user_text: Lo que pedí, si debe quedar en el historial. Ejemplo:
+                `"Aprende mi voz"`, o `None`.
         """
         async with self.lock:
             try:
@@ -291,7 +301,7 @@ class TurnRunner:
             gesture: Gesto detectado; se registra en la terminal.
 
         Returns:
-            Si Nova puede reaccionar ahora.
+            Si Nova puede reaccionar ahora. Ejemplo: `False` si reaccionó a otro gesto hace poco.
         """
         now = time.monotonic()
         is_cooling_down = (

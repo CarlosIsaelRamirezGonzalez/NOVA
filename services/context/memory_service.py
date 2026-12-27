@@ -45,10 +45,10 @@ def describe_age(created_at: float) -> str:
     """Expresa hace cuánto se formó un recuerdo.
 
     Args:
-        created_at: Momento en que se guardó, en segundos.
+        created_at: Momento en que se guardó, en segundos desde 1970. Ejemplo: `1766761200.0`.
 
     Returns:
-        La antigüedad en inglés, para el prompt.
+        La antigüedad en inglés, para el prompt. Ejemplo: `"3 day(s) ago"`.
     """
     elapsed = time.time() - created_at
     if elapsed < SECONDS_PER_HOUR:
@@ -65,7 +65,8 @@ def describe_memory(memory: Memory) -> str:
         memory: Recuerdo que se va a describir.
 
     Returns:
-        Una línea para el prompt.
+        Una línea para el prompt. Ejemplo:
+        `"- (3 day(s) ago; you felt happy 0.6) Su perra se llama Mia."`.
     """
     felt = ", ".join(f"{item.name} {item.intensity:.1f}" for item in memory.emotions.components)
     feeling = f"; you felt {felt}" if felt else ""
@@ -131,10 +132,12 @@ class MemoryService:
         """Busca lo que Nova debería tener presente para este mensaje.
 
         Args:
-            query: Mi mensaje.
+            query: Mi mensaje. Ejemplo: `"¿Te acuerdas de cómo se llama mi perra?"`.
 
         Returns:
-            La nota para el modelo, o `None` si no recuerda nada relevante.
+            La nota para el modelo, o `None` si no recuerda nada relevante. Ejemplo:
+            `"What you remember, from past conversations. ...\n- (3 day(s) ago) Su perra se
+            llama Mia."`.
         """
         profile = self.store.profile_memories(PROFILE_IMPORTANCE, PROFILE_LIMIT)
         related = await self._search(query)
@@ -203,15 +206,17 @@ class MemoryService:
                     links.append(BrainLink(source=pair[0], target=pair[1], strength=hit.score))
         return links
 
-    def remember_later(self, user_input: str, reply: str) -> None:
+    def remember_later(self, user_input: str, reply: str, source_id: int | None = None) -> None:
         """Lanza la extracción de recuerdos sin retrasar la respuesta.
 
         Args:
-            user_input: Mi mensaje.
-            reply: Respuesta de Nova.
+            user_input: Mi mensaje. Ejemplo: `"Mañana empiezo clases de natación."`.
+            reply: Respuesta de Nova. Ejemplo: `"¡Qué bien! ¿A qué hora es tu clase?"`.
+            source_id: Mi mensaje en la base, del que sale el recuerdo; `None` sin memoria
+                persistente. Ejemplo: `1836`.
         """
         # Se conserva la referencia a la tarea para que no se pierda antes de terminar.
-        task = asyncio.create_task(self._remember(user_input, reply))
+        task = asyncio.create_task(self._remember(user_input, reply, source_id))
         self.pending.add(task)
         task.add_done_callback(self.pending.discard)
 
@@ -219,7 +224,7 @@ class MemoryService:
         """Busca recuerdos por significado y los ordena considerando su peso emocional.
 
         Args:
-            query: Texto de búsqueda.
+            query: Texto de búsqueda. Ejemplo: `"¿Te acuerdas de cómo se llama mi perra?"`.
 
         Returns:
             Los recuerdos más relevantes.
@@ -243,7 +248,7 @@ class MemoryService:
                 memory: Recuerdo candidato.
 
             Returns:
-                Su puntaje; mayor es más relevante.
+                Su puntaje; mayor es más relevante. Ejemplo: `0.728`.
             """
             score = next(hit.score for hit in similar if hit.memory_id == memory.id)
             return (
@@ -256,7 +261,7 @@ class MemoryService:
         """Borra un recuerdo concreto y los mensajes que lo mencionan.
 
         Args:
-            memory_id: Recuerdo que se va a borrar.
+            memory_id: Recuerdo que se va a borrar. Ejemplo: `57`.
 
         Returns:
             Los recuerdos borrados.
@@ -280,7 +285,7 @@ class MemoryService:
         """Interpreta lo que quiero olvidar y lo borra.
 
         Args:
-            user_input: Mensaje con el que lo pedí.
+            user_input: Mensaje con el que lo pedí. Ejemplo: `"Olvida lo que te conté de Mia."`.
 
         Returns:
             Los recuerdos borrados.
@@ -292,19 +297,21 @@ class MemoryService:
         await self.publish()
         return forgotten
 
-    async def _remember(self, user_input: str, reply: str) -> None:
+    async def _remember(self, user_input: str, reply: str, source_id: int | None) -> None:
         """Extrae recuerdos de un intercambio y los guarda.
 
         Un fallo aquí no debe afectar la conversación, solo se pierde ese recuerdo.
 
         Args:
-            user_input: Mi mensaje.
-            reply: Respuesta de Nova.
+            user_input: Mi mensaje. Ejemplo: `"Mañana empiezo clases de natación."`.
+            reply: Respuesta de Nova. Ejemplo: `"¡Qué bien! ¿A qué hora es tu clase?"`.
+            source_id: Mi mensaje en la base, del que sale el recuerdo; `None` sin memoria
+                persistente. Ejemplo: `1836`.
         """
         # Una a la vez, para que dos extracciones seguidas no dupliquen el mismo recuerdo.
         async with self.lock:
             try:
-                saved = await self.extractor.extract(user_input, reply)
+                saved = await self.extractor.extract(user_input, reply, source_id)
             except Exception:
                 traceback.print_exc()
                 return

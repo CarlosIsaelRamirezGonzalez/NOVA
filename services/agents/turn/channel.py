@@ -56,7 +56,11 @@ class TurnInput(BaseModel):
 
     @property
     def is_gesture(self) -> bool:
-        """Si es un gesto que Nova vio, y no algo que yo dije o escribí."""
+        """Indica si es un gesto que Nova vio, y no algo que yo dije o escribí.
+
+        Returns:
+            Si el texto empieza con `[`. Ejemplo: `False` para `"¿Qué hora es?"`.
+        """
         return is_gesture(self.text)
 
 
@@ -65,14 +69,18 @@ class TurnChannel(Protocol):
 
     @property
     def can_browse(self) -> bool:
-        """Si hay un navegador que Nova pueda usar en este turno."""
+        """Indica si hay un navegador que Nova pueda usar en este turno.
+
+        Returns:
+            Si la extensión de Chrome está conectada. Ejemplo: `True`.
+        """
         ...
 
     async def token(self, text: str) -> None:
         """Muestra un fragmento de la respuesta.
 
         Args:
-            text: Texto ya sin etiquetas.
+            text: Texto ya sin etiquetas. Ejemplo: `"¡Claro que sí! "`.
         """
         ...
 
@@ -80,7 +88,7 @@ class TurnChannel(Protocol):
         """Reproduce el audio de una oración, en orden.
 
         Args:
-            data: El MP3 de la oración.
+            data: El MP3 de la oración. Ejemplo: `b"ID3\\x04\\x00..."` (unos 20 KB por oración).
         """
         ...
 
@@ -96,7 +104,8 @@ class TurnChannel(Protocol):
         """Toma una foto, respetando los límites de uso.
 
         Args:
-            ignore_cooldown: Si no hace falta la espera entre fotos.
+            ignore_cooldown: Si no hace falta la espera entre fotos. Ejemplo: `True` si lo pedí.
+
 
         Returns:
             La foto, o por qué no hubo.

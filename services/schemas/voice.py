@@ -14,7 +14,7 @@ class ElevenLabsHeaders(BaseModel):
 
     model_config = ConfigDict(frozen=True, populate_by_name=True)
 
-    xi_api_key: str = Field(alias="xi-api-key")
+    xi_api_key: str = Field(alias="xi-api-key", repr=False)
     content_type: str = Field(default="application/json", alias="Content-Type")
 
 

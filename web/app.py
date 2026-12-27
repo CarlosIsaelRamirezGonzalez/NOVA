@@ -62,7 +62,7 @@ def is_https(request: Request) -> bool:
         request: Petición del navegador.
 
     Returns:
-        Si la conexión es segura.
+        Si la conexión es segura. Ejemplo: `True` en Vercel; `False` con uvicorn en local.
     """
     return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
 
@@ -74,7 +74,8 @@ def request_session(request: Request) -> str | None:
         request: Petición del navegador.
 
     Returns:
-        El valor firmado, si vino alguno.
+        El valor firmado, si vino alguno. Ejemplo:
+        `"1800592000.e524df3e3e5f67ec81249d584a8052ae5d236a5091a200e6f759f3a8e8ff99ab"`.
     """
     authorization = request.headers.get("authorization", "")
     if authorization.startswith(BEARER_PREFIX):
@@ -90,7 +91,7 @@ async def extension_is_authenticated(websocket: WebSocket, guard: SessionGuard) 
         guard: Comprueba la firma y el vencimiento.
 
     Returns:
-        Si el token es auténtico y sigue vigente.
+        Si el token es auténtico y sigue vigente. Ejemplo: `False` si no llegó a tiempo.
     """
     try:
         first = await asyncio.wait_for(websocket.receive_text(), AUTH_TIMEOUT_SECONDS)

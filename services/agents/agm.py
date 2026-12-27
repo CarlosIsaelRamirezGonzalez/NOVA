@@ -61,7 +61,7 @@ class AgentManager:
             conversation: Historial de la conversación.
             llm: Cliente de la API de chat.
             tts: Cliente de la API de voz.
-            model: Identificador del modelo de lenguaje.
+            model: Identificador del modelo de lenguaje. Ejemplo: `"claude-haiku-5-5"`.
             store: Memoria persistente; sin ella, el ánimo se pierde al cerrar.
         """
         self.conversation = conversation
@@ -115,7 +115,7 @@ class AgentManager:
 
         Args:
             turn_is_running: Si el modelo seguía respondiendo. Si no, Nova ya terminó de escribir,
-                pero su voz aún estaba sonando en la pantalla.
+                pero su voz aún estaba sonando en la pantalla. Ejemplo: `True`.
 
         Returns:
             El estado emocional resultante.
@@ -139,6 +139,7 @@ class AgentManager:
 
         Returns:
             La última respuesta completa, incluidas las etiquetas de emoción; vacía si pedí olvidar.
+            Ejemplo: `"[[happy]] ¡Claro que sí! Ahorita te lo busco."`.
 
         Raises:
             RuntimeError: Si la API de chat responde con un error.
@@ -163,7 +164,10 @@ class AgentManager:
         """Junta lo reciente de la plática para el reporte, sin notas internas ni etiquetas.
 
         Returns:
-            Un mensaje por línea, con quién lo dijo.
+            Un mensaje por línea, con quién lo dijo. Ejemplo:
+            `"Carlos: ¿Qué tal tu día?\\nNova:
+ ¡Muy bien! Estuve pensando en tu proyecto."`.
+
         """
         lines = [
             f"{'Carlos' if message.role == 'user' else 'Nova'}: {strip_tags(message.content)}"

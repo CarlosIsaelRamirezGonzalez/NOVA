@@ -60,13 +60,13 @@ cara; se le habla escribiendo o con el dictado del navegador (Chrome).
 3. Despliega con `npx vercel deploy --prod`. `pyproject.toml` y `vercel.json` le dicen a Vercel qué
    instalar, cómo compilar la interfaz y qué no subir.
 
-Para probarla en la Mac antes de desplegar: `pip install fastapi "uvicorn[standard]"` y
-`uvicorn web.app:app --port 8788`, con `NOVA_WEB_PASSWORD` y `NOVA_SESSION_SECRET` definidos.
+Para probarla en la Mac antes de desplegar: `.venv/bin/python -m pip install -r requirements-dev.txt` y
+`.venv/bin/uvicorn web.app:app --port 8788`, con `NOVA_WEB_PASSWORD` y `NOVA_SESSION_SECRET` definidos.
 
 ## Extensión de Chrome
 Nova en el panel lateral de Chrome, conectada a la versión web. Además de platicar, puede usar tu
 navegador cuando se lo pides: "búscame vuelos a Cancún", "¿qué dice esta página?", "llena esto con…".
-Antes de comprar, enviar, publicar o borrar te pregunta, y nunca escribe contraseñas ni tarjetas.
+Envía mensajes y formularios sola, pero antes de lo que cuesta dinero (comprar, pagar, suscribirse) te pregunta, y nunca escribe contraseñas ni tarjetas.
 
 1. Despliega la versión web (ver arriba): la extensión se conecta a `https://nova-teal-two.vercel.app`.
    Para usar otro servidor: `VITE_NOVA_SERVER=https://tu-servidor npm --prefix frontend run build:extension`.
@@ -80,5 +80,10 @@ Tras cambiar el código, vuelve a compilar y presiona el botón de recargar de l
 Con la extensión instalada, la Nova de la Mac también usa Chrome: pídele por voz o en su ventana
 "abre YouTube y pon lofi" y lo hace en la ventana de Chrome que tengas al frente. Funciona mientras
 Chrome y la app de Mac estén abiertos; el panel puede estar cerrado.
+
+Antes hay que emparejarlas una vez, para que la extensión solo obedezca a tu Nova y no a otro programa
+que use el mismo puerto: en el menú de Nova de la barra de arriba elige **Copiar código para Chrome**,
+y en el panel de la extensión abre **Emparejar con la Nova de la Mac** y pégalo. El código vive en
+`data/browser_bridge_token` y nunca viaja por la conexión: cada lado firma un número al azar del otro.
 
 Nunca subas `.env` ni `data/`: contienen tus claves y tus conversaciones.

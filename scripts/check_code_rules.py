@@ -54,7 +54,8 @@ class Violation(BaseModel):
         """Lo describe como `archivo:línea regla`, para abrirlo desde la terminal.
 
         Returns:
-            La descripción.
+            La descripción. Ejemplo:
+                `"tests/helpers.py:212 usa un diccionario; usa un modelo de Pydantic"`.
         """
         return f"{self.path}:{self.line} {self.rule}"
 
@@ -63,7 +64,7 @@ def python_files() -> list[Path]:
     """Busca los archivos de Python del proyecto, con seguimiento en git o nuevos.
 
     Returns:
-        Sus rutas.
+        Sus rutas. Ejemplo: `[Path(".../Nova/audio_manager.py"), Path(".../Nova/config.py")]`.
     """
     listed = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"],
@@ -79,10 +80,11 @@ def is_spanish(text: str) -> bool:
     """Decide si un texto está en español, contando palabras frecuentes de cada idioma.
 
     Args:
-        text: El docstring.
+        text: El docstring. Ejemplo: `"Revisa todas las reglas en un archivo."`.
 
     Returns:
-        Si no parece estar en inglés.
+        Si no parece estar en inglés. Ejemplo: `True` para el texto de arriba; `False` para
+        `"Checks all the rules of a file and returns them."`.
     """
     words = re.findall(r"[a-záéíóúñü]+", text.lower())
     spanish = sum(word in SPANISH_WORDS for word in words)
@@ -118,7 +120,8 @@ def is_exempt_from_sections(function: ast.FunctionDef | ast.AsyncFunctionDef) ->
         function: La función.
 
     Returns:
-        Si no necesita `Args:` ni `Returns:`.
+        Si no necesita `Args:` ni `Returns:`. Ejemplo: `True` para
+        `test_python_follows_the_rules` o una fixture.
     """
     decorators = [ast.unparse(decorator) for decorator in function.decorator_list]
     is_fixture = any(decorator.startswith(("pytest.fixture", "fixture")) for decorator in decorators)
@@ -130,7 +133,7 @@ def check_function(function: ast.FunctionDef | ast.AsyncFunctionDef, path: str) 
 
     Args:
         function: La función.
-        path: Su archivo.
+        path: Su archivo. Ejemplo: `"tests/helpers.py"`.
 
     Returns:
         Las reglas que no cumple.
@@ -170,7 +173,7 @@ def check_file(file: Path) -> list[Violation]:
     """Revisa todas las reglas en un archivo.
 
     Args:
-        file: El archivo.
+        file: El archivo. Ejemplo: `Path(".../Nova/scripts/check_code_rules.py")`.
 
     Returns:
         Las reglas que no cumple.
@@ -213,7 +216,7 @@ def main() -> int:
     """Revisa todo el código de Python y muestra lo que no cumple.
 
     Returns:
-        0 si todo cumple, 1 si no.
+        0 si todo cumple, 1 si no. Ejemplo: `0`.
     """
     violations = [violation for file in python_files() for violation in check_file(file)]
     for violation in violations:

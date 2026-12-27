@@ -37,7 +37,7 @@ def color(value: str) -> RGBColor:
     """Convierte un color hexadecimal al tipo de python-pptx.
 
     Args:
-        value: Color como `RRGGBB`.
+        value: Color como `RRGGBB`. Ejemplo: `"5844CA"`.
 
     Returns:
         El color listo para asignar.
@@ -80,18 +80,18 @@ def add_text(
 
     Args:
         slide: Diapositiva.
-        left: Distancia al borde izquierdo, en pulgadas.
-        top: Distancia al borde superior, en pulgadas.
-        width: Ancho, en pulgadas.
-        height: Alto, en pulgadas.
-        content: Texto.
-        size: Tamaño de letra, en puntos.
-        tone: Color del texto.
-        bold: Si va en negritas.
-        font: Tipografía.
+        left: Distancia al borde izquierdo, en pulgadas. Ejemplo: `0.6`.
+        top: Distancia al borde superior, en pulgadas. Ejemplo: `0.78`.
+        width: Ancho, en pulgadas. Ejemplo: `12.133`.
+        height: Alto, en pulgadas. Ejemplo: `0.7`.
+        content: Texto. Ejemplo: `"Nova y los sistemas que la rodean"`.
+        size: Tamaño de letra, en puntos. Ejemplo: `30`.
+        tone: Color del texto. Ejemplo: `"ECEEFF"`.
+        bold: Si va en negritas. Ejemplo: `True` en los títulos.
+        font: Tipografía. Ejemplo: `"Helvetica Neue"`.
         align: Alineación horizontal.
         anchor: Alineación vertical.
-        spacing: Interlineado.
+        spacing: Interlineado. Ejemplo: `1.08`.
     """
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     frame = box.text_frame
@@ -123,12 +123,12 @@ def add_card(
 
     Args:
         slide: Diapositiva.
-        left: Distancia al borde izquierdo, en pulgadas.
-        top: Distancia al borde superior, en pulgadas.
-        width: Ancho, en pulgadas.
-        height: Alto, en pulgadas.
-        fill: Color de fondo.
-        line: Color del borde; `None` lo quita.
+        left: Distancia al borde izquierdo, en pulgadas. Ejemplo: `4.6`.
+        top: Distancia al borde superior, en pulgadas. Ejemplo: `2.9`.
+        width: Ancho, en pulgadas. Ejemplo: `3.3`.
+        height: Alto, en pulgadas. Ejemplo: `1.8`.
+        fill: Color de fondo. Ejemplo: `"151C4A"`.
+        line: Color del borde; `None` lo quita. Ejemplo: `"6077F7"`.
     """
     shape = slide.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height)
@@ -152,12 +152,12 @@ def add_arrow(
 
     Args:
         slide: Diapositiva.
-        x1: Inicio horizontal, en pulgadas.
-        y1: Inicio vertical, en pulgadas.
-        x2: Fin horizontal, en pulgadas.
-        y2: Fin vertical, en pulgadas.
-        tone: Color.
-        both: Si lleva punta en los dos extremos.
+        x1: Inicio horizontal, en pulgadas. Ejemplo: `3.1`.
+        y1: Inicio vertical, en pulgadas. Ejemplo: `3.8`.
+        x2: Fin horizontal, en pulgadas. Ejemplo: `4.6`.
+        y2: Fin vertical, en pulgadas. Ejemplo: `3.8`.
+        tone: Color. Ejemplo: `"CA83F9"`.
+        both: Si lleva punta en los dos extremos. Ejemplo: `True` si el dato va y viene.
     """
     connector = slide.shapes.add_connector(
         MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2)
@@ -189,14 +189,14 @@ def add_node(
 
     Args:
         slide: Diapositiva.
-        left: Distancia al borde izquierdo, en pulgadas.
-        top: Distancia al borde superior, en pulgadas.
-        width: Ancho, en pulgadas.
-        height: Alto, en pulgadas.
-        title: Nombre de la pieza.
-        detail: Qué hace.
-        accent: Color del título.
-        fill: Color de fondo.
+        left: Distancia al borde izquierdo, en pulgadas. Ejemplo: `0.6`.
+        top: Distancia al borde superior, en pulgadas. Ejemplo: `1.8`.
+        width: Ancho, en pulgadas. Ejemplo: `2.3`.
+        height: Alto, en pulgadas. Ejemplo: `0.8`.
+        title: Nombre de la pieza. Ejemplo: `"Micrófono"`.
+        detail: Qué hace. Ejemplo: `"sounddevice · 16 kHz"`.
+        accent: Color del título. Ejemplo: `"A7CDFE"`.
+        fill: Color de fondo. Ejemplo: `"151C4A"`.
     """
     add_card(slide, left, top, width, height, fill)
     if detail:
@@ -214,8 +214,9 @@ def new_slide(deck: Presentation, label: str = "", title: str = "") -> Slide:
 
     Args:
         deck: Presentación.
-        label: Sección, en letra de máquina sobre el título.
-        title: Título de la diapositiva.
+        label: Sección, en letra de máquina sobre el título. Ejemplo:
+            `"Arquitectura · Vista de contexto"`.
+        title: Título de la diapositiva. Ejemplo: `"Nova y los sistemas que la rodean"`.
 
     Returns:
         La diapositiva nueva.
@@ -252,13 +253,13 @@ def add_grid(
     Args:
         slide: Diapositiva.
         items: Tarjetas, de izquierda a derecha y de arriba abajo.
-        columns: Tarjetas por renglón.
-        top: Dónde empieza la cuadrícula, en pulgadas.
-        height: Alto de cada tarjeta, en pulgadas.
-        gap: Separación entre tarjetas, en pulgadas.
-        title_size: Tamaño del título de cada tarjeta.
-        body_size: Tamaño de la explicación.
-        accents: Colores de los títulos, que se van turnando.
+        columns: Tarjetas por renglón. Ejemplo: `3`.
+        top: Dónde empieza la cuadrícula, en pulgadas. Ejemplo: `1.9`.
+        height: Alto de cada tarjeta, en pulgadas. Ejemplo: `2.2`.
+        gap: Separación entre tarjetas, en pulgadas. Ejemplo: `0.25`.
+        title_size: Tamaño del título de cada tarjeta. Ejemplo: `15`.
+        body_size: Tamaño de la explicación. Ejemplo: `12`.
+        accents: Colores de los títulos, que se van turnando. Ejemplo: `("A7CDFE", "CA83F9")`.
     """
     width = (CONTENT_WIDTH - gap * (columns - 1)) / columns
     for index, item in enumerate(items):
@@ -286,9 +287,9 @@ def add_table(
         headers: Encabezados.
         rows: Renglones.
         widths: Ancho de cada columna, en pulgadas; deben sumar el ancho útil.
-        top: Dónde empieza, en pulgadas.
-        row_height: Alto de cada renglón, en pulgadas.
-        size: Tamaño de letra.
+        top: Dónde empieza, en pulgadas. Ejemplo: `1.7`.
+        row_height: Alto de cada renglón, en pulgadas. Ejemplo: `0.58`.
+        size: Tamaño de letra. Ejemplo: `12`.
     """
     lefts = (MARGIN, MARGIN + widths[0], MARGIN + widths[0] + widths[1])
     for left, width, header in zip(lefts, widths, headers, strict=False):
@@ -310,12 +311,12 @@ def add_line(slide: Slide, x1: float, y1: float, x2: float, y2: float, tone: str
 
     Args:
         slide: Diapositiva.
-        x1: Inicio horizontal, en pulgadas.
-        y1: Inicio vertical, en pulgadas.
-        x2: Fin horizontal, en pulgadas.
-        y2: Fin vertical, en pulgadas.
-        tone: Color.
-        width: Grosor, en puntos.
+        x1: Inicio horizontal, en pulgadas. Ejemplo: `6.67`.
+        y1: Inicio vertical, en pulgadas. Ejemplo: `2.35`.
+        x2: Fin horizontal, en pulgadas. Ejemplo: `6.67`.
+        y2: Fin vertical, en pulgadas. Ejemplo: `6.55`.
+        tone: Color. Ejemplo: `"33288A"`.
+        width: Grosor, en puntos. Ejemplo: `1.25`.
     """
     line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
     line.line.color.rgb = color(tone)
@@ -327,6 +328,7 @@ def add_viewpoint(slide: Slide, text: str) -> None:
 
     Args:
         slide: Diapositiva.
-        text: Vista e inquietud.
+        text: Vista e inquietud. Ejemplo:
+            `"ISO 42010 · Inquietud: ¿en qué orden colaboran las piezas y dónde se va el tiempo?"`.
     """
     add_text(slide, MARGIN, 1.4, CONTENT_WIDTH, 0.3, text, 12, MUTED, font=LABEL_FONT)

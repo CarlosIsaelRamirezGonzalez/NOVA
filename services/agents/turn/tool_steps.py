@@ -79,7 +79,7 @@ class ToolStep(Protocol):
         """Lo que dice Nova si no habló antes de pedirla.
 
         Returns:
-            La frase.
+            La frase. Ejemplo: `"Déjame buscarlo. "`.
         """
         ...
 
@@ -110,6 +110,7 @@ class PhotoStep:
         Args:
             turn: Lo que pedí.
             must_look: Si pedí que mirara: la foto no espera, para presentar a varias personas seguidas.
+                Ejemplo: `True` para `"Nova, mírame"`.
             check_face: Me busca en la foto.
             visual: Anota lo que se ve de mí, si lo pedí yo.
         """
@@ -122,7 +123,7 @@ class PhotoStep:
         """Lo que dice antes de mirar.
 
         Returns:
-            La frase.
+            La frase. Ejemplo: `"A ver... "`.
         """
         return LOOK_PHRASE
 
@@ -161,7 +162,7 @@ class LearnFaceStep:
         """Lo que dice antes de las fotos.
 
         Returns:
-            La frase.
+            La frase. Ejemplo: `"Va, mírame tantito. "`.
         """
         return LEARN_FACE_PHRASE
 
@@ -205,7 +206,7 @@ class SearchStep:
         """Prepara la búsqueda.
 
         Args:
-            query: Qué buscar.
+            query: Qué buscar. Ejemplo: `"clima en Monterrey"`.
             web_search: Busca con Claude; sin él, la búsqueda falla.
         """
         self.query = query
@@ -215,7 +216,7 @@ class SearchStep:
         """Lo que dice antes de buscar.
 
         Returns:
-            Una de varias frases.
+            Una de varias frases. Ejemplo: `"Ahorita lo busco. "`.
         """
         return f"{random.choice(SEARCH_PHRASES)} "
 
@@ -248,7 +249,7 @@ class WriteStep:
         """Prepara la escritura.
 
         Args:
-            instructions: Qué pedí que se escribiera.
+            instructions: Qué pedí que se escribiera. Ejemplo: `"Un correo para pedir vacaciones"`.
             writer: Redacta y teclea en la app al frente.
         """
         self.instructions = instructions
@@ -258,7 +259,7 @@ class WriteStep:
         """Lo que dice antes de escribir.
 
         Returns:
-            Una de varias frases.
+            Una de varias frases. Ejemplo: `"Va, te lo escribo. "`.
         """
         return f"{random.choice(WRITE_PHRASES)} "
 
@@ -288,7 +289,7 @@ class BrowseStep:
         """Prepara la tarea.
 
         Args:
-            task: Qué pedí.
+            task: Qué pedí. Ejemplo: `"Busca vuelos a Cancún para el 15 de enero"`.
             browser: Recorre las páginas.
         """
         self.task = task
@@ -298,7 +299,7 @@ class BrowseStep:
         """Lo que dice antes de usar el navegador.
 
         Returns:
-            Una de varias frases.
+            Una de varias frases. Ejemplo: `"Va, déjame ver. "`.
         """
         return f"{random.choice(BROWSE_PHRASES)} "
 

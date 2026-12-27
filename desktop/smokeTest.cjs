@@ -32,13 +32,13 @@ async function runSmokeTest(shot) {
     await wait(30)
   }
   await capture('-agarrada')
-  console.log('posición arrastrando', ...widget.getPosition())
+  console.log('posición arrastrando', ...state.widget.getPosition())
   mouse('mouseUp', startX + 150 - 360, startY + 170 - 180)
   await wait(120)
   await capture('-soltando')
   await wait(1500)
   await capture('-final')
-  console.log('posición final', ...widget.getPosition(), 'guardada', fs.existsSync(positionFile()))
+  console.log('posición final', ...state.widget.getPosition(), 'guardada', fs.existsSync(positionFile()))
   app.quit()
 }
 

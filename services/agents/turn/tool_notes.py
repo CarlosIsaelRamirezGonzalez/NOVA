@@ -156,7 +156,8 @@ def photo_note(status: PhotoStatus) -> str:
         status: Resultado de intentar tomar la foto.
 
     Returns:
-        La nota para el modelo.
+        La nota para el modelo. Ejemplo:
+        `"No photo: the camera failed to respond. Tell him so. You saw nothing, so do not guess."`.
     """
     return next(note for candidate, note in PHOTO_NOTES if candidate == status)
 
@@ -165,11 +166,12 @@ def browse_note(task: str, result: BrowseResult) -> str:
     """Redacta para el modelo cómo terminó una tarea en el navegador.
 
     Args:
-        task: Qué pedí.
+        task: Qué pedí. Ejemplo: `"Busca vuelos a Cancún para el 15 de enero"`.
         result: Resultado.
 
     Returns:
-        La nota de sistema; queda en el historial.
+        La nota de sistema; queda en el historial. Ejemplo:
+        `"You used Carlos's browser for: Busca vuelos a Cancún ... What happened: ..."`.
     """
     note = next(text for status, text in BROWSE_NOTES if status == result.status)
     return note.format(task=task, summary=result.summary)
@@ -182,7 +184,8 @@ def write_note(result: WriteResult) -> str:
         result: Resultado.
 
     Returns:
-        La nota de sistema.
+        La nota de sistema. Ejemplo:
+        `"You typed it in Notes and did not send it. Tell him in one short line to check it ..."`.
     """
     note = next(text for status, text in WRITE_NOTES if status == result.status)
     return note.format(app=result.app_name)
@@ -192,11 +195,13 @@ def search_message(query: str, result: WebSearchResult | None) -> str:
     """Redacta para el modelo el resultado de una búsqueda.
 
     Args:
-        query: Qué se buscó.
+        query: Qué se buscó. Ejemplo: `"clima en Monterrey"`.
         result: Lo encontrado, o `None` si falló.
 
     Returns:
-        La nota de sistema.
+        La nota de sistema. Ejemplo:
+        `'Your web search for "clima en Monterrey" failed. Tell him you couldn't look it up, ...'`.
+
     """
     if result is None:
         return SEARCH_FAILED_NOTE.format(query=query)
@@ -207,11 +212,13 @@ def face_note(status: str, photos_used: int) -> str:
     """Redacta para el modelo cómo le fue al aprender mi cara.
 
     Args:
-        status: Si la aprendió o por qué no.
-        photos_used: Cuántas fotos sirvieron.
+        status: Si la aprendió o por qué no. Ejemplo: `"learned"`.
+        photos_used: Cuántas fotos sirvieron. Ejemplo: `3`.
 
     Returns:
-        La nota; nunca incluye la huella.
+        La nota; nunca incluye la huella. Ejemplo:
+        `"You learned his face from 3 photos. Tell him in one short line, ..."`.
+
     """
     note = next(text for name, text in FACE_NOTES if name == status)
     return note.format(photos=photos_used)

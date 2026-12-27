@@ -12,8 +12,12 @@ GESTURE_PREFIX = "["
 
 # Solo se ofrece escribir si pido algo así en este mensaje. Lo que venga de una página o de una
 # conversación vieja no debe poder ponerla a teclear.
+# Cada verbo va con lo que se escribe: "pon música" o "termina de explicarme" no son escribir.
 WRITE_REQUEST = re.compile(
-    r"\b(escr[ií]b|redact|termin|acab|complet|contest|respond|p[oó]n|manda|dile|mensaje|correo)",
+    r"\b(escr[ií]b\w*|redact\w*|contest\w*|resp[oó]nd\w*(?:le|les|e)\b|d[ií]le|d[ií]les"
+    r"|p[oó]n(?:le|lo|la)?\s+(?:que|en\s+el)\b"
+    r"|(?:termin|acab|complet)\w*\s+(?:de\s+escribir|el\s+(?:mensaje|correo|texto)|la\s+frase)"
+    r"|m[aá]nda(?:le|les)?\s+(?:un|el)\s+(?:mensaje|correo|whats\w*))",
     re.IGNORECASE,
 )
 
@@ -39,8 +43,11 @@ INTRODUCTION = re.compile(
 # escribe "véte" o "bete".
 FAREWELL_WORDS = (
     r"adios|bye|bai|nos vemos|hasta luego|hasta manana|hasta pronto|hasta la vista|chao|chau|ciao|"
-    r"ya vete|vete(?!\s+(?:a|al|para|hacia|arriba|abajo)\b)|ya puedes irte|puedes irte|ya es todo|"
-    r"eso es todo|esto es todo|es todo|ya estuvo|ya me voy|me voy|buenas noches|cuidate"
+    r"ya vete|vete(?!\s+(?:a|al|para|hacia|arriba|abajo)\b)|ya puedes irte|puedes irte|"
+    # "No es todo" o "es todo lo que tengo" no son despedidas.
+    r"(?<!no )(?:ya |eso |esto )?es todo(?!\s+(?:lo|la|el|los|las|que|un|una|mi|tu|su)\b)|"
+    # "Me voy a bañar" tampoco: solo "me voy" a secas.
+    r"ya estuvo|(?:ya )?me voy(?!\s+(?:a|al|para|de|con)\b)|buenas noches|cuidate"
 )
 FAREWELL_AT_START = re.compile(
     rf"^(?:(?:bueno|ok|okey|va|listo|gracias|muchas gracias)[\s,.!]*)*(?:{FAREWELL_WORDS})\b"
@@ -52,7 +59,7 @@ FAREWELL_SHORT_WORDS = 5
 
 # Si pido olvidar esto, se borra lo que Nova ha notado de cómo me veo.
 VISUAL_FORGET = re.compile(
-    r"(c[oó]mo me (?:visto|veo)|c[oó]mo (?:ando|vengo)|mi ropa|mi aspecto|mi cara|memoria visual)",
+    r"(c[oó]mo me (?:visto|veo)|c[oó]mo (?:ando|vengo)|mi ropa|mi aspecto|memoria visual)",
     re.IGNORECASE,
 )
 # Aprender mi cara solo se ofrece si lo pido con esas palabras en este mensaje.
@@ -61,7 +68,11 @@ FACE_REQUEST = re.compile(
     r"|\bmi (cara|rostro)\b.*\b(apr[eé]nd\w*|recuerd\w*|memoriz\w*|gu[aá]rd\w*)",
     re.IGNORECASE,
 )
-FACE_FORGET = re.compile(r"\b(mi cara|mi rostro)\b", re.IGNORECASE)
+# Solo si piden olvidar la cara misma: "olvida lo que dije de mi cara de cansado" no la borra.
+FACE_FORGET = re.compile(
+    r"\b(?:olv[ií]d\w*|borr\w*|elimin\w*)\s+(?:de\s+)?mi\s+(?:cara|rostro)\b(?!\s+de\b)",
+    re.IGNORECASE,
+)
 
 # Aprender mi voz solo se hace con la voz, en el servidor: estas frases nunca llegan al modelo como
 # petición dicha. "¿Ya aprendiste mi voz?" no cuenta: es una pregunta, no un pedido.
@@ -81,10 +92,10 @@ def is_gesture(text: str) -> bool:
     """Dice si el mensaje es un gesto que Nova vio, y no algo que yo dije o escribí.
 
     Args:
-        text: Mensaje del turno.
+        text: Mensaje del turno. Ejemplo: `"[Carlos just gave you a thumbs up at the camera, ...]"`.
 
     Returns:
-        Si es un gesto.
+        Si es un gesto. Ejemplo: `True` si empieza con `[`.
     """
     return text.startswith(GESTURE_PREFIX)
 
@@ -93,10 +104,11 @@ def is_farewell(text: str) -> bool:
     """Decide si me estoy despidiendo de Nova.
 
     Args:
-        text: Mensaje, posiblemente con su nombre.
+        text: Mensaje, posiblemente con su nombre. Ejemplo: `"gracias Nova, ya es todo"`.
 
     Returns:
         Si es una despedida corta; una pregunta nunca lo es, como "buenas noches, ¿cómo estás?".
+        Ejemplo: `True` para `"buenas noches, Nova"`.
     """
     if "?" in text:
         return False
@@ -118,10 +130,10 @@ def wants_to_look(text: str) -> bool:
     """Decide si pedí directamente que Nova mire, sin esperar lo que opine el modelo.
 
     Args:
-        text: Mensaje, posiblemente con su nombre al inicio.
+        text: Mensaje, posiblemente con su nombre al inicio. Ejemplo: `"Nova, mírame"`.
 
     Returns:
-        Si hay que tomar la foto de inmediato.
+        Si hay que tomar la foto de inmediato. Ejemplo: `True` para `"mírame"`.
     """
     message = WAKE_PREFIX.sub("", text, count=1).strip()
     if INTRODUCTION.search(message) or LOOK_ONLY_WORD.match(message):
@@ -134,9 +146,12 @@ def is_introduction(text: str) -> bool:
     """Decide si le estoy presentando a alguien.
 
     Args:
-        text: Mensaje, posiblemente con su nombre al inicio.
+        text: Mensaje, posiblemente con su nombre al inicio. Ejemplo: `"Nova, te presento a Mia"`.
 
     Returns:
-        Si debe saludar a quien aparece en la foto.
+        Si debe saludar a quien aparece en la foto. Ejemplo: `True` para
+        `"Nova, te presento a Mia"`.
+
+
     """
     return bool(INTRODUCTION.search(WAKE_PREFIX.sub("", text, count=1).strip()))

@@ -113,6 +113,8 @@ export class VoicePlayer {
 
   /** Calla lo que esté sonando y vacía la cola, por ejemplo si se pierde la conexión. */
   stop(): void {
+    // Lo que aún se esté decodificando tampoco debe sonar después.
+    this.generation += 1
     for (const source of this.sources) {
       source.onended = null
       source.stop()
@@ -124,7 +126,6 @@ export class VoicePlayer {
 
   /** Corta a Nova: calla y descarta también las frases que aún se estén decodificando. */
   cancel(): void {
-    this.generation += 1
     this.stop()
   }
 

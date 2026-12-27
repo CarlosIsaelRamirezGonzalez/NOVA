@@ -21,7 +21,7 @@ class AudioManager:
         Esperar aquí es lo que mantiene las frases en orden, una tras otra.
 
         Args:
-            audio: Contenido del archivo de audio.
+            audio: Contenido del archivo de audio, en MP3. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         try:
             channel = pygame.mixer.Sound(io.BytesIO(audio)).play()

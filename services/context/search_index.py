@@ -15,7 +15,11 @@ class SearchIndex(Protocol):
 
     @property
     def is_ready(self) -> bool:
-        """Si ya se puede buscar."""
+        """Indica si ya se puede buscar.
+
+        Returns:
+            Si el índice está cargado. Ejemplo: `False` mientras carga el modelo.
+        """
         ...
 
     def open(self, memories: list[Memory]) -> None:
@@ -42,7 +46,7 @@ class SearchIndex(Protocol):
         """Quita un recuerdo.
 
         Args:
-            memory_id: Recuerdo que se quita.
+            memory_id: Recuerdo que se quita. Ejemplo: `57`.
         """
         ...
 
@@ -50,8 +54,8 @@ class SearchIndex(Protocol):
         """Busca los recuerdos más parecidos a un texto.
 
         Args:
-            query: Texto que se busca.
-            limit: Cuántos recuerdos devolver como máximo.
+            query: Texto que se busca. Ejemplo: `"¿Cómo se llama mi perra?"`.
+            limit: Cuántos recuerdos devolver como máximo. Ejemplo: `15`.
 
         Returns:
             Los más parecidos, del más al menos.
@@ -62,8 +66,8 @@ class SearchIndex(Protocol):
         """Busca los recuerdos más parecidos a otro recuerdo.
 
         Args:
-            memory_id: Recuerdo de referencia.
-            limit: Cuántos recuerdos devolver como máximo.
+            memory_id: Recuerdo de referencia. Ejemplo: `57`.
+            limit: Cuántos recuerdos devolver como máximo. Ejemplo: `4`.
 
         Returns:
             Los más parecidos, del más al menos.
@@ -79,7 +83,7 @@ class DisabledSearchIndex:
         """Nunca está listo.
 
         Returns:
-            Siempre `False`.
+            Siempre `False`. Ejemplo: `False`.
         """
         return False
 
@@ -104,15 +108,15 @@ class DisabledSearchIndex:
         """No hay nada que quitar.
 
         Args:
-            memory_id: Recuerdo; se ignora.
+            memory_id: Recuerdo; se ignora. Ejemplo: `57`.
         """
 
     def search(self, query: str, limit: int) -> list[VectorHit]:
         """No encuentra nada.
 
         Args:
-            query: Texto buscado; se ignora.
-            limit: Máximo de resultados; se ignora.
+            query: Texto buscado; se ignora. Ejemplo: `"¿Cómo se llama mi perra?"`.
+            limit: Máximo de resultados; se ignora. Ejemplo: `15`.
 
         Returns:
             Una lista vacía.
@@ -123,8 +127,8 @@ class DisabledSearchIndex:
         """No encuentra nada.
 
         Args:
-            memory_id: Recuerdo de referencia; se ignora.
-            limit: Máximo de resultados; se ignora.
+            memory_id: Recuerdo de referencia; se ignora. Ejemplo: `57`.
+            limit: Máximo de resultados; se ignora. Ejemplo: `4`.
 
         Returns:
             Una lista vacía.

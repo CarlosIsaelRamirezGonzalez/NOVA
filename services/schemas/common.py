@@ -22,7 +22,9 @@ PhotoStatus = Literal["granted", "camera_off", "daily_limit", "cooldown", "faile
 MAX_PHOTO_DATA_URL_CHARS = 2_000_000
 # Lo que la extensión cuenta de una página: el texto visible y sus elementos, ya recortados.
 MAX_BROWSER_TEXT_CHARS = 40_000
-UsagePurpose = Literal["conversation", "memory", "search", "report", "voice", "browser"]
+UsagePurpose = Literal[
+    "conversation", "memory", "search", "report", "voice", "browser", "writing", "glance"
+]
 MovePlace = Literal[
     "away",
     "left",

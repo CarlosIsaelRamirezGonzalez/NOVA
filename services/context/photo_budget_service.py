@@ -28,9 +28,10 @@ class PhotoBudgetService:
         """Carga el uso guardado.
 
         Args:
-            usage_path: Archivo donde se conserva el conteo del día.
-            daily_limit: Fotos permitidas por día.
-            cooldown_seconds: Espera mínima entre dos fotos.
+            usage_path: Archivo donde se conserva el conteo del día. Ejemplo:
+                `Path(".../Nova/data/photo_usage.json")`.
+            daily_limit: Fotos permitidas por día. Ejemplo: `60`.
+            cooldown_seconds: Espera mínima entre dos fotos, en segundos. Ejemplo: `10.0`.
             clock: Reloj en segundos; se puede sustituir en las pruebas.
             today: Fecha actual; se puede sustituir en las pruebas.
         """
@@ -47,7 +48,7 @@ class PhotoBudgetService:
 
         Args:
             ignore_cooldown: Si no hace falta esperar, como en las fotos seguidas para aprender su
-                cara; el límite del día sigue contando.
+                cara; el límite del día sigue contando. Ejemplo: `True`.
 
         Returns:
             `granted` si se puede, o el motivo por el que no.
@@ -67,7 +68,7 @@ class PhotoBudgetService:
         """Calcula las fotos que quedan hoy.
 
         Returns:
-            El número de fotos disponibles.
+            El número de fotos disponibles. Ejemplo: `17`.
         """
         self._roll_over_day()
         return max(0, self.daily_limit - self.usage.count)

@@ -41,7 +41,7 @@ class SpeechPipeline:
         """Solicita el audio de una frase sin esperar el resultado.
 
         Args:
-            text: Frase que se va a pronunciar.
+            text: Frase que se va a pronunciar. Ejemplo: `"[laughs] ¡Claro que sí!"`.
         """
         if self.voice_stopped:
             return
@@ -79,11 +79,12 @@ class SpeechPipeline:
         """Genera un audio respetando el límite de peticiones simultáneas.
 
         Args:
-            text: Frase que se va a pronunciar.
-            index: Posición de la frase en la respuesta.
+            text: Frase que se va a pronunciar. Ejemplo: `"[laughs] ¡Claro que sí!"`.
+            index: Posición de la frase en la respuesta. Ejemplo: `0` para la primera.
 
         Returns:
-            El audio generado, o `None` si falló.
+            El audio generado, o `None` si falló. Ejemplo: `b"ID3\\x04\\x00..."`.
+
         """
         async with self.limit:
             return await self.tts.text_to_audio(self.session, text, index)

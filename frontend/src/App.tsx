@@ -17,9 +17,11 @@ import { chooseNotice, useScreenEffects } from '@/app/useScreenEffects'
 import { BrainView } from '@/brain/BrainView'
 import type { Gesture } from '@/camera/gestures'
 import { useCamera } from '@/camera/useCamera'
+import { IS_EXTENSION } from '@/connection/server'
 import { useNova } from '@/connection/useNova'
 import { useWidgetPresence } from '@/desktop/useWidgetPresence'
 import { useDictation } from '@/dictation/useDictation'
+import { PairingForm } from '@/extension/PairingForm'
 import { UsageView } from '@/usage/UsageView'
 import { VisualView } from '@/visual/VisualView'
 
@@ -125,6 +127,7 @@ export default function App() {
       {camera.active && <CameraPreview video={video} photosRemaining={nova.photosRemaining} />}
 
       <Transcript ref={transcript} messages={nova.messages} interim={interim} />
+      {IS_EXTENSION && <PairingForm />}
       {nova.confirmation && <BrowserConfirmation question={nova.confirmation} onAnswer={nova.confirmBrowserAction} />}
       {/* Errores de conexión o del micrófono */}
       {notice && <p role="alert" className="mb-2 text-sm text-alert">{notice}</p>}

@@ -43,10 +43,11 @@ class Forgetter:
         """Borra lo que corresponde a lo que pedí.
 
         Args:
-            request: Mi mensaje pidiendo olvidar algo.
+            request: Mi mensaje pidiendo olvidar algo. Ejemplo: `"Olvida lo de mi cara"`.
 
         Returns:
-            Cuántas cosas se borraron.
+            Cuántas cosas se borraron. Ejemplo: `1`.
+
         """
         forgotten = await self.memory.forget_from_request(request)
         erased = len(forgotten)

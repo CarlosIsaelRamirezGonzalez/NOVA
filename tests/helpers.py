@@ -107,7 +107,7 @@ class FakeClaude:
             request: Petición de fondo, con el esquema que espera de vuelta.
 
         Returns:
-            Una respuesta válida y vacía para ese esquema.
+            Una respuesta válida y vacía para ese esquema. Ejemplo: `'{"memories":[]}'`.
         """
         self.completions.append(request)
         if request.output_schema == ForgetDecision.model_json_schema():
@@ -127,11 +127,11 @@ class FakeVoice:
 
         Args:
             session: Sesión HTTP; no se usa.
-            text: Frase.
-            index: Posición en la respuesta.
+            text: Frase. Ejemplo: `"Ya voy."`.
+            index: Posición en la respuesta. Ejemplo: `0` para la primera frase.
 
         Returns:
-            El audio falso.
+            El audio falso. Ejemplo: `b"MP3:Ya voy."`.
         """
         self.spoken.append(text)
         return f"MP3:{text}".encode()
@@ -163,7 +163,7 @@ class Screen:
         """Recibe un evento del servidor.
 
         Args:
-            data: Evento en JSON.
+            data: Evento en JSON. Ejemplo: `'{"type":"token","text":"Hola"}'`.
         """
         self.received.append(SentEvent.model_validate_json(data))
 
@@ -171,7 +171,7 @@ class Screen:
         """Recibe el audio de una frase.
 
         Args:
-            data: Audio.
+            data: Audio. Ejemplo: `b"MP3:Ya voy."`.
         """
         self.audio.append(data)
         self.received.append(SentEvent(type="audio", text=data.decode()))
@@ -202,7 +202,7 @@ class Screen:
         """Filtra lo recibido por tipo.
 
         Args:
-            kind: Tipo de evento.
+            kind: Tipo de evento. Ejemplo: `"token"`.
 
         Returns:
             Los eventos de ese tipo, en orden.
@@ -216,7 +216,8 @@ class Screen:
         que no depende de la conversación.
 
         Returns:
-            Los tipos de evento.
+            Los tipos de evento. Ejemplo:
+            `["capabilities", "history", "emotion", "emotion", "token", "audio", "done"]`.
         """
         return [event.type for event in self.received if event.type != "brain"]
 
@@ -224,7 +225,7 @@ class Screen:
         """Junta el texto de la respuesta, como lo muestra el chat.
 
         Returns:
-            Los `token` recibidos, unidos.
+            Los `token` recibidos, unidos. Ejemplo: `" Hola, ¿cómo estás?"`.
         """
         return "".join(event.text for event in self.of_type("token"))
 
@@ -232,8 +233,8 @@ class Screen:
         """Espera a que llegue cierto número de eventos de un tipo.
 
         Args:
-            kind: Tipo de evento.
-            count: Cuántos deben haber llegado.
+            kind: Tipo de evento. Ejemplo: `"done"`.
+            count: Cuántos deben haber llegado. Ejemplo: `2`.
 
         Returns:
             El último de ellos.
@@ -247,7 +248,7 @@ async def wait_until(condition: Callable[[], bool], what: str) -> None:
 
     Args:
         condition: Lo que debe cumplirse.
-        what: Qué se esperaba, para el mensaje de error.
+        what: Qué se esperaba, para el mensaje de error. Ejemplo: `"2 × done"`.
 
     Raises:
         AssertionError: Si no se cumplió a tiempo.
@@ -264,9 +265,11 @@ def make_config(tmp_path: Path, gmail_address: str = "", gmail_app_password: str
     """Configuración aislada: memoria temporal, sin nube y sin leer el `.env`.
 
     Args:
-        tmp_path: Carpeta temporal de la prueba.
+        tmp_path: Carpeta temporal de la prueba. Ejemplo:
+            `Path(".../pytest-12/test_photo_requested_by_claude0")`.
         gmail_address: Cuenta de correo, para probar los reportes; vacía, no hay reportes.
-        gmail_app_password: Su contraseña de aplicación.
+            Ejemplo: `"nova@example.com"`.
+        gmail_app_password: Su contraseña de aplicación. Ejemplo: `"test"`.
 
     Returns:
         La configuración.
@@ -337,8 +340,10 @@ class FakeListening:
         """Guarda las funciones con las que avisaría el micrófono real.
 
         Args:
-            wake_model_path: No se usa.
-            whisper_model_path: No se usa.
+            wake_model_path: No se usa. Ejemplo:
+                `Path(".../Nova/data/models/vosk-model-small-es-0.42")`.
+            whisper_model_path: No se usa. Ejemplo:
+                `Path(".../Nova/data/models/whisper/ggml-small.bin")`.
             on_state: Avisa un cambio de estado.
             on_text: Avisa una petición transcrita.
             on_wake: Avisa que la llamaron.
@@ -362,7 +367,7 @@ class FakeListening:
         """Simula abrir o cerrar el paso del audio.
 
         Args:
-            is_open: Si se puede escuchar.
+            is_open: Si se puede escuchar. Ejemplo: `False` mientras Nova habla.
         """
         self.calls.append(f"gate:{is_open}")
 

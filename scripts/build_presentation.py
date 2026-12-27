@@ -41,7 +41,7 @@ def build() -> Path:
     """Arma la presentación completa y la guarda.
 
     Returns:
-        Ruta del archivo generado.
+        Ruta del archivo generado. Ejemplo: `Path(".../Nova/docs/Nova.pptx")`.
     """
     deck = Presentation()
     deck.slide_width = Inches(SLIDE_WIDTH)

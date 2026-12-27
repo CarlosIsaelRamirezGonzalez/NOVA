@@ -63,7 +63,7 @@ async def test_browser_action_goes_to_the_screen_and_its_result_comes_back(
 
         Args:
             _agent: El agente del navegador; no se usa.
-            task: La tarea pedida.
+            task: La tarea pedida. Ejemplo: `"abre ejemplo.com"`.
             execute: Manda cada acción a la extensión.
 
         Returns:

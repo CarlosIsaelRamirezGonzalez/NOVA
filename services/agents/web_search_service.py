@@ -52,7 +52,8 @@ class WebSearchService:
         Los errores no se propagan: Nova puede responder que no pudo buscar.
 
         Args:
-            query: Qué buscar.
+            query: Qué buscar. Ejemplo: `"clima en Monterrey"`.
+
 
         Returns:
             El resumen y sus fuentes, o `None` si la búsqueda falló.

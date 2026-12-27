@@ -1,10 +1,13 @@
-/** El icono de la barra de menú: mostrar u ocultar a Nova, el micrófono y abrir al iniciar sesión. */
+/**
+ * El icono de la barra de menú: mostrar u ocultar a Nova, el micrófono, abrir al iniciar sesión y
+ * copiar el código que empareja la extensión de Chrome.
+ */
 
-const { app, Menu, Tray, nativeImage } = require('electron')
+const { app, clipboard, Menu, Tray, nativeImage } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { createWidget } = require('./widget.cjs')
-const { AUTOSTART_LABEL, AUTOSTART_FILE } = require('./config.cjs')
+const { AUTOSTART_LABEL, AUTOSTART_FILE, ROOT } = require('./config.cjs')
 const { state } = require('./state.cjs')
 
 /**
@@ -29,6 +32,18 @@ function setAutostart(enabled) {
   fs.writeFileSync(AUTOSTART_FILE, plist)
 }
 
+// Lo crea el servidor de Python al arrancar (`nova/server/bridge_pairing.py`).
+const PAIRING_FILE = path.join(ROOT, 'data', 'browser_bridge_token')
+
+/** Copia al portapapeles el código que empareja la extensión de Chrome con esta Mac. */
+function copyPairingCode() {
+  try {
+    clipboard.writeText(fs.readFileSync(PAIRING_FILE, 'utf8').trim())
+  } catch (error) {
+    console.error('[Nova] Todavía no existe el código; arranca a Nova primero', error)
+  }
+}
+
 /**
  * Arma el menú de la barra de menú.
  *
@@ -51,6 +66,7 @@ function buildTrayMenu(isMicrophoneOn) {
       click: () => state.widget?.webContents.send('microphone-command'),
     },
     { type: 'separator' },
+    { label: 'Copiar código para Chrome', click: copyPairingCode },
     {
       label: 'Abrir al iniciar sesión',
       type: 'checkbox',

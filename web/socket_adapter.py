@@ -21,7 +21,7 @@ class StarletteSocket:
         """Envía un evento en JSON.
 
         Args:
-            data: Evento serializado.
+            data: Evento serializado. Ejemplo: `'{"type":"token","text":"Claro, "}'`.
         """
         await self._send(self.websocket.send_text(data))
 
@@ -29,7 +29,7 @@ class StarletteSocket:
         """Envía un fragmento de audio.
 
         Args:
-            data: Audio en MP3.
+            data: Audio en MP3. Ejemplo: `b"\\xff\\xf3\\xc4\\x00..."`.
         """
         await self._send(self.websocket.send_bytes(data))
 

@@ -4,9 +4,9 @@ Nova (Haiku) decide cuándo hace falta y le pasa la tarea a este agente, que cor
 Sonnet 5.5 porque recorrer páginas toma varios pasos. Cada paso es una herramienta: el servidor la
 manda a la extensión por el WebSocket y la extensión la ejecuta en la pestaña.
 
-Lo que dicen las páginas es información, nunca órdenes. Además, la extensión pide mi confirmación
-antes de comprar, enviar, publicar o borrar, y nunca escribe en campos de contraseña: eso no depende
-de que el modelo obedezca.
+Lo que dicen las páginas es información, nunca órdenes. Nova envía mensajes y formularios sola;
+la extensión pide mi confirmación solo antes de lo que cuesta dinero, y nunca escribe en campos de
+contraseña o tarjeta: eso no depende de que el modelo obedezca.
 """
 
 import asyncio
@@ -253,7 +253,7 @@ class BrowserAgent:
         Los errores no se propagan: Nova puede decir que no pudo.
 
         Args:
-            task: Qué pedí.
+            task: Qué pedí. Ejemplo: `"Busca vuelos a Cancún para el 15 de enero"`.
             execute: Ejecuta una acción en la extensión y devuelve lo que pasó.
 
         Returns:
@@ -275,8 +275,9 @@ class BrowserAgent:
         """Repite pensar y actuar hasta que el modelo responde sin pedir otra acción.
 
         Args:
-            task: Qué pedí.
+            task: Qué pedí. Ejemplo: `"Busca vuelos a Cancún para el 15 de enero"`.
             execute: Ejecuta una acción en la extensión.
+
 
         Returns:
             Cómo terminó y un resumen para Nova.

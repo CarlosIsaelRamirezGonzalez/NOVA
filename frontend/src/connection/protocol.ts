@@ -33,7 +33,7 @@ export type Recall = {
 }
 
 /** Para qué fue una llamada a una API. */
-export type UsagePurpose = 'conversation' | 'memory' | 'search' | 'report' | 'browser' | 'voice'
+export type UsagePurpose = 'conversation' | 'memory' | 'search' | 'report' | 'browser' | 'writing' | 'glance' | 'voice'
 
 /** Gasto de un día, para la gráfica. */
 export type UsageDay = {
@@ -43,6 +43,8 @@ export type UsageDay = {
   search: number
   report: number
   browser: number
+  writing: number
+  glance: number
 }
 
 /** Lo que muestra la vista de gastos. */

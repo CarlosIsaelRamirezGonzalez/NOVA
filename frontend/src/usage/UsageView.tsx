@@ -5,7 +5,7 @@ import { useEscapeToClose } from '@/app/useEscapeToClose'
 import type { Usage, UsageDay, UsagePurpose } from '@/connection/protocol'
 
 /** Serie de la gráfica: cada una conserva su color aunque otra esté en cero. */
-type Series = { key: 'conversation' | 'memory' | 'search' | 'report' | 'browser'; label: string; color: string }
+type Series = { key: Exclude<UsagePurpose, 'voice'>; label: string; color: string }
 
 // Colores categóricos validados para fondo oscuro, en orden fijo.
 const SERIES: Series[] = [
@@ -14,6 +14,8 @@ const SERIES: Series[] = [
   { key: 'search', label: 'Búsquedas', color: '#199e70' },
   { key: 'report', label: 'Reportes', color: '#c98500' },
   { key: 'browser', label: 'Navegador', color: '#9a6bd8' },
+  { key: 'writing', label: 'Escribir', color: '#d4589a' },
+  { key: 'glance', label: 'Vistazos', color: '#4fb3c9' },
 ]
 
 const PURPOSE_LABELS: Record<UsagePurpose, string> = {
@@ -22,6 +24,8 @@ const PURPOSE_LABELS: Record<UsagePurpose, string> = {
   search: 'Búsquedas',
   report: 'Reportes por correo',
   browser: 'Navegador (extensión)',
+  writing: 'Escribir en otra app',
+  glance: 'Vistazos por su cuenta',
   voice: 'Voz (ElevenLabs)',
 }
 

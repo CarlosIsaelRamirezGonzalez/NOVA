@@ -39,13 +39,16 @@ class VoiceInput:
         """Prepara el micrófono sin encenderlo.
 
         Args:
-            wake_model_path: Modelo de Vosk que detecta "Oye Nova".
-            whisper_model_path: Modelo de Whisper que transcribe.
+            wake_model_path: Modelo de Vosk que detecta "Oye Nova". Ejemplo:
+                `Path(".../Nova/data/models/vosk-model-small-es-0.42")`.
+            whisper_model_path: Modelo de Whisper que transcribe. Ejemplo:
+                `Path(".../Nova/data/models/whisper/ggml-small.bin")`.
             screens: Pantallas a las que se avisa en qué va la escucha.
             turns: Responde lo que se oye.
             recognition: Revisa si soy yo y aprende mi voz.
             agent: Sabe si me despedí.
             sound_model_path: Modelo que reconoce ruidos del cuarto; sin él no se escuchan ruidos.
+                Ejemplo: `Path(".../Nova/data/models/sound")`, o `None` sin vistazos.
         """
         from services.voice.listening_service import ListeningService
 
@@ -82,7 +85,7 @@ class VoiceInput:
 
         Args:
             socket: Pantalla que lo pidió; a ella se responde lo que se oiga.
-            enabled: Si debe quedar escuchando.
+            enabled: Si debe quedar escuchando. Ejemplo: `True`.
         """
         if enabled:
             self.socket = socket
@@ -100,8 +103,9 @@ class VoiceInput:
 
         Args:
             socket: Pantalla que lo pide.
-            is_open: Si se puede escuchar ahora.
-            camera_on: Si la cámara está encendida, para el turno que se inicie por voz.
+            is_open: Si se puede escuchar ahora. Ejemplo: `False` mientras Nova habla.
+            camera_on: Si la cámara está encendida, para el turno que se inicie por voz. Ejemplo:
+                `True`.
         """
         if socket is self.socket:
             self.listening.set_gate(is_open)
@@ -147,7 +151,7 @@ class VoiceInput:
         """Recibe una petición transcrita desde el hilo del micrófono.
 
         Args:
-            text: Petición transcrita.
+            text: Petición transcrita. Ejemplo: `"¿Qué clima hace en Monterrey?"`.
             samples: Su audio, solo en memoria.
         """
         self._from_thread(self._start_voice_turn, text, samples)
@@ -190,7 +194,7 @@ class VoiceInput:
         """Inicia un turno con lo que se oyó, si Nova está libre.
 
         Args:
-            text: Petición transcrita.
+            text: Petición transcrita. Ejemplo: `"¿Qué clima hace en Monterrey?"`.
             samples: Su audio, para saber si soy yo o para aprender mi voz.
         """
         socket = self._can_answer()
@@ -206,7 +210,7 @@ class VoiceInput:
 
         Args:
             socket: Pantalla que escucha.
-            text: Petición transcrita.
+            text: Petición transcrita. Ejemplo: `"¿Qué clima hace en Monterrey?"`.
             samples: Su audio.
         """
         recognition = self.recognition
